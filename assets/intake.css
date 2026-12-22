@@ -1,30 +1,18 @@
 /* =========================================================
-   NobleReach founder intake (intake.html)
-   Layout from the tested prototype (docs/venture-intake.html),
-   re-tokened to the NobleReach palette used in styles.css.
+   NobleReach application (intake.html)
+   Layout from the tested prototype (docs/venture-intake.html).
+   Colours, typefaces and radii come from brand.css, loaded first.
    Light theme only, matching the main tool.
    ========================================================= */
 
 :root {
-  /* NobleReach brand (same values as styles.css :root) */
-  --nr-navy-1: #1D295B;
-  --nr-teal-1: #0082A5;
-  --nr-teal-2: #024A66;
-
-  /* Intake roles */
-  --bg: #f1f5f9;
-  --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
-  --line: #e2e8f0;
-  --accent: var(--nr-teal-1);
-  --accent-ink: #ffffff;
-  --accent-soft: #e3f3f8;
-  --warn: #9a3412;
-  --warn-soft: #fff1e8;
-  --danger: #b91c1c;
-  --rung: #cbd5e1;
-  --radius: 10px;
+  /* Intake-only roles; everything else is a brand.css token. */
+  --rung: var(--line-strong);
+  /* The edge of a control someone types in or picks: text boxes, selects, pick
+     buttons, option rows. It has to reach 3:1 against white (WCAG 1.4.11).
+     --neutral-400 measures 2.97:1, just short, so this is --neutral-500 (5.7:1).
+     Decorative rules (cards, dividers, the rail) keep --line and --rung. */
+  --field-line: var(--neutral-500);
 
   color-scheme: light;
   padding-top: env(safe-area-inset-top, 0px);
@@ -34,7 +22,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body {
-  font: 16px/1.5 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font: 16px/1.5 var(--font-body);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -48,18 +36,22 @@ button, input, textarea, select { font: inherit; color: inherit; }
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 5;
-  background: linear-gradient(135deg, var(--nr-navy-1) 0%, var(--nr-teal-2) 100%);
-  color: #fff;
+  background: var(--header-bg);
+  color: var(--nr-white);
 }
 .bar { max-width: 1080px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .bar img { flex: none; }
-.bar h1 { font-family: 'Clash Display', 'General Sans', sans-serif; font-size: 18px; font-weight: 600; margin: 0; flex: 1 1 auto; }
-.bar .header-link { background: none; border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 7px; padding: 5px 12px; font-size: 14px; cursor: pointer; }
-.bar .header-link:hover { background: rgba(255,255,255,.12); }
+.bar h1 { font-family: var(--font-display); font-size: 18px; font-weight: 600; margin: 0; flex: 1 1 auto; }
+/* Start over, Sign out. 44px tall so they are easy to tap. */
+.bar .header-link { background: none; border: 1px solid rgb(255 255 255 / 0.35); color: var(--nr-white); border-radius: var(--radius-pill); padding: 5px 14px; min-height: 44px; font-size: 14px; cursor: pointer; }
+.bar .header-link:hover { background: rgb(255 255 255 / 0.12); }
 
 /* ---------- layout ---------- */
 main { flex: 1 0 auto; width: 100%; max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
 main.single { grid-template-columns: minmax(0, 1fr); }
+/* Screens without the step list (welcome, thank-you): the card sits in the middle, not against the left edge. */
+main.single > #view { width: 100%; max-width: 760px; margin: 0 auto; }
+main.single .panel { margin-left: auto; margin-right: auto; }
 @media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 16px; padding-top: 16px; } }
 
 /* section rail */
@@ -75,59 +67,67 @@ main.single { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 760px) { .rail { display: none; } .railmini { display: block; } }
 
 /* ---------- panel ---------- */
-.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 32px 36px; max-width: 680px; }
+.panel { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 32px 36px; max-width: 680px; }
 .panel.wide { max-width: 760px; }
 @media (max-width: 760px) { .panel { padding: 22px 18px; } }
-.sect { font-size: 14px; color: var(--accent); font-weight: 600; margin: 0 0 10px; }
-.q { font-family: 'Clash Display', 'General Sans', sans-serif; font-size: 25px; line-height: 1.3; font-weight: 600; margin: 0 0 24px; max-width: 34ch; }
+.sect { font-size: 12px; color: var(--accent); font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin: 0 0 10px; }
+.q { font-family: var(--font-display); color: var(--ink-heading); font-size: 25px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 24px; max-width: 34ch; }
 @media (max-width: 760px) { .q { font-size: 21px; } }
 .opts { display: grid; gap: 10px; margin: 0 0 20px; }
-.opt { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; padding: 13px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.opt { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; padding: 13px 16px; border: 1px solid var(--field-line); border-radius: 8px; background: var(--surface); cursor: pointer; }
 .opt:hover { border-color: var(--accent); }
 .opt .k { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
 .opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .opt[aria-pressed="true"] .k { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-label.f { display: block; font-weight: 500; margin: 0 0 6px; }
+/* A question's label: a <label> for a text box, a <p> that names a group of picks or checkboxes. */
+.f { display: block; font-weight: 500; margin: 0 0 6px; }
+.f.gap-top { margin-top: 12px; }
 .field { margin: 0 0 18px; }
-input[type=text], input[type=email], input[type=number], input[type=password], textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--rung); border-radius: 7px; background: var(--surface); }
-input:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0, 130, 165, .12); outline: none; }
+input[type=text], input[type=email], input[type=number], input[type=password], textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 7px; background: var(--surface); }
+/* The focus outline (:focus-visible, above) stays on text boxes; this only tints the edge. */
+input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+input.num { max-width: 140px; }
 textarea { min-height: 84px; resize: vertical; }
 .hint { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
 .hint.lead { margin: -12px 0 18px; }
+.hint.above { margin: 0 0 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
-.seg button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); cursor: pointer; }
+.seg button { min-height: 44px; padding: 8px 14px; border: 1px solid var(--field-line); border-radius: var(--radius-pill); background: var(--surface); cursor: pointer; }
 .seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
 .actions { display: flex; gap: 12px; align-items: center; margin-top: 24px; flex-wrap: wrap; }
-.btn { padding: 10px 18px; border-radius: 7px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
-.btn:hover { background: var(--nr-teal-2); border-color: var(--nr-teal-2); }
+.actions.flush { margin-top: 0; }
+.actions.tight { margin-top: 12px; }
+.btn { padding: 10px 22px; border-radius: var(--radius-pill); border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.btn:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 .btn[disabled] { opacity: .45; cursor: not-allowed; }
-.btn.ghost { background: none; color: var(--ink); border-color: var(--rung); font-weight: 500; }
+.btn.ghost { background: none; color: var(--ink); border-color: var(--field-line); font-weight: 500; }
 .btn.ghost:hover { background: var(--bg); }
-.linkish { background: none; border: none; color: var(--muted); cursor: pointer; padding: 6px 0; text-decoration: underline; }
+/* Back, Finish later, Remove and the like: text links, 44px tall so they are easy to tap. */
+.linkish { display: inline-flex; align-items: center; min-height: 44px; background: none; border: none; color: var(--muted); cursor: pointer; padding: 6px 0; text-decoration: underline; }
 .status { font-size: 14px; color: var(--muted); }
 .status.err { color: var(--danger); }
 .intro p { margin: 0 0 12px; max-width: 60ch; }
-.chk { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; cursor: pointer; }
+/* 10px above and below a 24px line: a one-line checkbox row is 44px tall. */
+.chk { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
 .chk input { margin-top: 4px; accent-color: var(--accent); width: 17px; height: 17px; flex: none; }
 .chk.unsure { margin-top: 6px; color: var(--muted); font-size: 15px; }
+.hint.unsure-note { margin: -6px 0 0 27px; }
 .items { display: grid; gap: 4px; margin: 0 0 12px; }
-.item { border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.item { border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
 .item.on { border-color: var(--accent); background: var(--accent-soft); }
-.item .chk { padding: 6px 0; }
 .lock { display: block; font-size: 13px; color: var(--muted); margin-top: 2px; }
 .sub { padding: 4px 0 10px 27px; }
 .note { background: var(--warn-soft); color: var(--warn); border-radius: 7px; padding: 10px 12px; font-size: 14px; margin: 0 0 18px; }
-.note.ok { background: var(--accent-soft); color: var(--nr-teal-2); }
+.note.ok { background: var(--accent-soft); color: var(--accent-strong); }
 
 /* ---------- application form additions ---------- */
-select { width: 100%; padding: 10px 12px; border: 1px solid var(--rung); border-radius: 7px; background: var(--surface); }
+select { width: 100%; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 7px; background: var(--surface); }
 select + input, select + input[hidden] { margin-top: 8px; }
-input[type=url], input[type=tel] { width: 100%; padding: 10px 12px; border: 1px solid var(--rung); border-radius: 7px; background: var(--surface); }
+input[type=url], input[type=tel] { width: 100%; padding: 10px 12px; border: 1px solid var(--field-line); border-radius: 7px; background: var(--surface); }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .row2 .field.narrow { max-width: 140px; }
 @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } .row2 .field.narrow { max-width: none; } }
 .opt-tag { font-weight: 400; font-size: 13px; color: var(--muted); }
-.checks .chk { padding: 4px 0; }
 .checks + input { margin-top: 8px; }
 .wc.over { color: var(--warn); }
 .wc.block { color: var(--danger); font-weight: 600; }
@@ -146,17 +146,17 @@ input[type=url], input[type=tel] { width: 100%; padding: 10px 12px; border: 1px 
 .handling p { margin: 0 0 10px; font-size: 15px; }
 /* Honeypot: off-screen for people, still in the form for bots. */
 .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
-.mono { font-family: 'Space Mono', ui-monospace, Consolas, monospace; }
-.btn.small { padding: 5px 12px; font-size: 14px; }
+.mono { font-family: var(--font-mono); }
+.btn.small { min-height: 44px; padding: 5px 14px; font-size: 14px; }
 ul.uploads { list-style: none; padding: 0; margin: 0; }
 ul.uploads li { padding: 8px 0; border-bottom: 1px solid var(--line); }
 ul.uploads li strong { float: right; font-weight: 600; }
-ul.uploads li.up-done strong { color: var(--nr-teal-2); }
+ul.uploads li.up-done strong { color: var(--accent-strong); }
 ul.uploads li.up-failed strong { color: var(--danger); }
 .up-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
 .staff-view { margin-top: 32px; padding-top: 16px; border-top: 2px dashed var(--rung); }
 .staff-view h3 { margin: 0 0 4px; }
-.brief-frame { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.brief-frame { width: 100%; height: 640px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 
 /* re-take: what's changed */
 .changes { display: grid; gap: 8px; margin: 0 0 12px; }
@@ -166,6 +166,7 @@ ul.uploads li.up-failed strong { color: var(--danger); }
 .change-text { display: flex; flex-direction: column; min-width: 0; }
 .change-text span { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .change-row .seg button { padding: 6px 12px; font-size: 14px; }
+.change-text strong { font-weight: 600; }
 input[readonly] { background: var(--bg); color: var(--muted); }
 
 /* skip ahead: incomplete screens and the "Before you submit" list */
@@ -204,11 +205,11 @@ textarea.short { min-height: 0; }
 .picklist { display: grid; gap: 8px; margin: 12px 0 0; }
 
 /* ---------- end screen ---------- */
-h2.r { font-family: 'Clash Display', 'General Sans', sans-serif; font-size: 26px; margin: 0 0 6px; }
+h2.r { font-family: var(--font-display); color: var(--ink-heading); font-weight: 700; font-size: 26px; margin: 0 0 6px; }
 .meta { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
 .code-box { border: 2px dashed var(--accent); border-radius: var(--radius); padding: 16px 18px; margin: 0 0 20px; background: var(--accent-soft); }
 .code-box .label { font-size: 14px; color: var(--muted); margin: 0 0 4px; }
-.code-box .code { font-family: 'Space Mono', ui-monospace, Consolas, monospace; font-size: 28px; font-weight: 700; letter-spacing: 3px; margin: 0 0 6px; color: var(--nr-navy-1); }
+.code-box .code { font-family: var(--font-mono); font-size: 28px; font-weight: 700; letter-spacing: 3px; margin: 0 0 6px; color: var(--nr-fleet-navy); }
 .code-box p { margin: 0; font-size: 14px; }
 .blk { margin: 26px 0 0; }
 .blk h3 { font-size: 16px; margin: 0 0 8px; }
@@ -216,7 +217,7 @@ h2.r { font-family: 'Clash Display', 'General Sans', sans-serif; font-size: 26px
 .blk li { margin: 0 0 6px; }
 .blk .muted { color: var(--muted); }
 .blk.recap { margin-top: 14px; }
-.blk h4 { font-size: 15px; margin: 0 0 6px; color: var(--nr-teal-2); }
+.blk h4 { font-size: 15px; margin: 0 0 6px; color: var(--accent-strong); }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: 15px; }
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -225,11 +226,11 @@ th { font-weight: 600; color: var(--muted); font-size: 13px; }
 /* ---------- footer ---------- */
 .site-footer { text-align: center; font-size: 12px; color: var(--muted); padding: 16px 20px 24px; }
 .site-footer .sep { margin: 0 6px; }
-.link-btn { background: none; border: none; padding: 0; color: var(--nr-teal-2); text-decoration: underline; cursor: pointer; font-size: inherit; }
+.link-btn { background: none; border: none; padding: 0; color: var(--accent-strong); text-decoration: underline; cursor: pointer; font-size: inherit; }
 
 /* ---------- attributions dialog ---------- */
 dialog.attributions { border: 1px solid var(--line); border-radius: var(--radius); padding: 0; max-width: min(640px, calc(100vw - 32px)); width: 100%; color: var(--ink); }
-dialog.attributions::backdrop { background: rgba(15, 23, 42, .5); }
+dialog.attributions::backdrop { background: rgb(var(--navy-rgb) / .55); }
 dialog.attributions .dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 dialog.attributions .dlg-head h2 { margin: 0; font-size: 18px; }
 dialog.attributions .dlg-body { padding: 4px 20px 20px; max-height: 70vh; overflow-y: auto; font-size: 14px; }
@@ -238,9 +239,9 @@ dialog.attributions .dlg-body p { margin: 0 0 8px; }
 dialog.attributions .icon-btn { background: none; border: none; font-size: 22px; line-height: 1; cursor: pointer; color: var(--muted); }
 
 /* ---------- login overlay (mirrors styles.css .auth-*) ---------- */
-.auth-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: linear-gradient(135deg, var(--nr-navy-1) 0%, var(--nr-teal-2) 100%); }
-.auth-card { text-align: center; background: #fff; border-radius: 14px; padding: 40px 32px; box-shadow: 0 4px 24px rgba(0, 0, 0, .08); max-width: 400px; width: 100%; }
-.auth-card h2 { font-family: 'Clash Display', 'General Sans', sans-serif; font-size: 22px; font-weight: 600; margin: 16px 0 4px; }
+.auth-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--flood); }
+.auth-card { text-align: center; background: var(--surface); border-radius: var(--radius-lg); padding: 40px 32px; box-shadow: 0 4px 24px rgb(var(--navy-rgb) / .12); max-width: 400px; width: 100%; }
+.auth-card h2 { font-family: var(--font-display); color: var(--ink-heading); font-size: 22px; font-weight: 700; margin: 16px 0 4px; }
 .auth-subtitle { font-size: 14px; color: var(--muted); margin: 0 0 22px; }
 .auth-form { display: flex; gap: 8px; }
 .auth-form input { flex: 1; min-width: 0; }
@@ -251,12 +252,17 @@ dialog.attributions .icon-btn { background: none; border: none; font-size: 22px;
 /* gen-3.0: two parts, the evidence screen, "What's this?" lines */
 .rail li.part-label { padding-left: 0; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .rail li.part-label::before { display: none; }
-.item .whats { display: inline-block; margin: 0 0 4px 27px; padding: 0; font-size: 13px; }
-.whats { font-size: 13px; padding: 0 0 0 6px; }
+/* "What's this?" is at least 32px tall. */
+.item .whats { margin: -6px 0 4px 27px; padding: 0; }
+.whats { min-height: 32px; font-size: 13px; padding: 0 0 0 6px; }
 .help-line { margin: 2px 0 8px 27px; font-size: 13px; }
 .field > .help-line, .hint > .help-line { margin-left: 0; }
-.known { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 18px; }
-.ev-head { font-size: 15px; margin: 22px 0 8px; color: var(--nr-navy-1); }
+/* Customers: the section name, then the pick and the checklist as two questions of equal weight. */
+.known { border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 22px; }
+.q.pair { font-size: 20px; margin: 0 0 12px; max-width: none; }
+.q.pair + .hint.lead { margin: -6px 0 14px; }
+.hint.sect-note { margin: -2px 0 18px; font-size: 15px; }
+.ev-head { font-size: 15px; margin: 22px 0 8px; color: var(--nr-fleet-navy); }
 .ev-item { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 10px; }
 .ev-item input[type=text], .ev-item textarea { width: 100%; }
 .you-said { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-style: italic; }
@@ -269,3 +275,16 @@ dialog.attributions .icon-btn { background: none; border: none; font-size: 22px;
 .part2-intro { margin-top: 4px; }
 .later-note p { margin: 0 0 6px; }
 .later-note p:last-child { margin: 0; }
+
+/* ---------- December 2026: sign-out, uploads in progress, return code on save ---------- */
+/* A heading that takes focus when a new screen opens shows no ring for mouse users. */
+.q:focus:not(:focus-visible), h2.r:focus:not(:focus-visible) { outline: none; }
+/* Thank-you screen, while files are still going up. */
+.upload-banner { font-weight: 600; }
+.done-lead { margin: 0 0 12px; font-weight: 500; }
+#uploads:focus { outline: none; }
+/* Save Part 1, when the email already has an application: the return code, inline. */
+.code-ask { margin: 14px 0 0; }
+.code-ask .inline-fields { grid-template-columns: minmax(0, 220px); }
+/* A stored or typed link in an upload slot sits in its box; clear the box to remove it. */
+.slot .slot-link { min-width: 0; }

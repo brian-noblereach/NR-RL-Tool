@@ -416,5 +416,8 @@ async function onChange(e) {
     actions.toast(result.error, "error");
     e.target.value = v.status || "Active";
     e.target.disabled = false;
+    // No reply: the change may have been made. Reload the list next time it
+    // opens instead of sending the change again.
+    if (result.unconfirmed) invalidateVenturePicker();
   }
 }

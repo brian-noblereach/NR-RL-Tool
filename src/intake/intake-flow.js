@@ -113,6 +113,28 @@ export function missingRequired(id, v, ctx = {}) {
 }
 
 /**
+ * A typed link, tidied: trimmed, with https:// added when the text has no
+ * scheme, contains a dot and has no spaces ("linkedin.com/in/ada"). Anything
+ * else (including an email address) comes back trimmed and unchanged, for
+ * isLink() to judge.
+ */
+export function normalizeLink(text) {
+  const s = String(text == null ? '' : text).trim();
+  if (!s || /^[a-z][a-z0-9+.-]*:\/\//i.test(s)) return s;
+  return s.includes('.') && !/[\s@]/.test(s) ? 'https://' + s : s;
+}
+
+/** True for a full http(s) address with a dotted host, no spaces and no sign-in part. */
+export function isLink(url) {
+  const s = String(url == null ? '' : url);
+  if (!/^https?:\/\/\S+$/i.test(s)) return false;
+  try {
+    const u = new URL(s);
+    return u.hostname.includes('.') && !u.username && !u.password;
+  } catch (e) { return false; }
+}
+
+/**
  * Going back to `targetId` from the end of the stack H (finished screen ids,
  * in order): the screens after it are set aside and carried forward again
  * once the target is finished.

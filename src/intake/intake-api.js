@@ -21,7 +21,7 @@ async function call(action, payload, opts) {
   const result = await postJSON({ action, token: IntakeAuth.getToken(), ...payload }, opts);
   if (result && result.error === 'unauthorized') {
     IntakeAuth.clear();
-    const err = new Error('Your session expired. Please enter the access code again.');
+    const err = new Error('Your session expired. Please enter the access code again. Your answers are still saved.');
     err.unauthorized = true;
     throw err;
   }
@@ -29,22 +29,29 @@ async function call(action, payload, opts) {
 }
 
 /**
- * Part 1: create the submission row (answers, record.json, brief). Returns
+ * Part 1: create the submission row (answers, record.json, brief). `brief` is
+ * the pre-call brief as plain data (buildBrief().data): the proxy renders
+ * precall-brief.html itself and takes no HTML from the browser. Returns
  * { success, submissionId, rowId, returnCode, intakeNumber, emailSent, rowToken, error? }.
  * rowToken is bound to this row; Part 2 and the file uploads carry it.
+ *
+ * `code` is the email's existing return code, when this browser holds it. An
+ * email that already has submissions needs it: without one the proxy writes
+ * nothing and replies { success: false, error: 'code_required', message }; a
+ * wrong one gives 'code_mismatch', and too many wrong tries 'locked'.
  */
-export function submitIntake({ submissionId, previousSubmissionId, record, answers, briefHtml, hp }) {
-  return call('intake_submit', { submissionId, previousSubmissionId, record, answers, briefHtml, hp }, { timeoutMs: 60000 });
+export function submitIntake({ submissionId, previousSubmissionId, record, answers, brief, hp, code }) {
+  return call('intake_submit', { submissionId, previousSubmissionId, record, answers, brief, hp, code: code || undefined }, { timeoutMs: 60000 });
 }
 
 /**
- * Part 2: add the written answers, materials, rebuilt brief and QM summary to
- * the row the token names. The proxy never changes the draft levels or the AI
+ * Part 2: add the written answers, materials, rebuilt brief (as data, like
+ * Part 1) and QM summary to the row the token names. The proxy never changes the draft levels or the AI
  * opt-out here. Returns { success, duplicate?, error? }; error 'expired' when
  * the token has run out (look the submission up again with the return code).
  */
-export function completeIntake({ rowToken, record, answers, briefHtml, qmInput, uploads }) {
-  return call('intake_complete', { rowToken, record, answers, briefHtml, qmInput, uploads }, { timeoutMs: 60000 });
+export function completeIntake({ rowToken, record, answers, brief, qmInput, uploads }) {
+  return call('intake_complete', { rowToken, record, answers, brief, qmInput, uploads }, { timeoutMs: 60000 });
 }
 
 function fileToBase64(file) {

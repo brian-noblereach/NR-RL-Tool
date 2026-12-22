@@ -19,14 +19,31 @@ export const INTAKE_CONFIG = {
   // gen-3.0 landing (spec 2026-10-29, section 4). It never says that doing more
   // means answering more, which would encourage under-reporting, and it
   // promises no call: not everyone gets one.
+  // gen-3.5 (wording spec 2026-12-11, A1, A4, A7) added what the application is
+  // for, who it is for, how big it is, and the confidentiality line. Shown in
+  // this order: paragraphs, sizeNote (only while estimatedTime is unset),
+  // moreParagraphs, then the autosave hint with localOnly after it.
   landing: {
     heading: 'Tell us about your project',
     paragraphs: [
+      // DRAFT: this first paragraph stands in for what the program offers an
+      // applicant. Brian is to supply his own sentence (wording spec, F1).
+      'NobleReach helps research teams move their work toward real-world use. This application shows us where your project stands today.',
+      'It\'s for any project, from an early lab result to a company with customers. You don\'t need a company, a business plan or customers to apply, and \'not yet\' is a normal answer.',
       'This application has two parts.',
-      'Part 1 asks what has actually happened with your project so far: the technology, customers, IP, team, and funding. It\'s mostly checkboxes. It is not a test, and there are no wrong answers.',
-      'Part 2 asks you to describe the technology and where it could be used, in your own words. You can do it right away, or come back later with the code we email you.',
-      'Your answers go to the NobleReach team. Reviewers may follow up on any answer and compare it with your materials.'
-    ]
+      'Part 1 asks what has actually happened with your project so far: the technology, customers, intellectual property (IP), team, and funding. It\'s mostly checkboxes. It is not a test, and there are no wrong answers.',
+      'Part 2 asks you to describe the technology and where it could be used, in your own words. You can do it right away, or come back later with the code we email you.'
+    ],
+    // Until the timing pilot sets estimatedTime.
+    sizeNote: 'Part 1 is about ten short screens, mostly checkboxes. Part 2 is two short written answers and optional files.',
+    moreParagraphs: [
+      'Nothing to prepare. If you have them handy: a patent application number, grant details, or slides.',
+      'Everything is required unless marked optional. You can skip ahead and finish before saving.',
+      'Your answers go to the NobleReach team. Reviewers may follow up on any answer and compare it with your materials.',
+      'This form isn\'t a confidentiality agreement; share what you\'d put in a public abstract.'
+    ],
+    // After "Your answers are saved on this device as you go...".
+    localOnly: 'Until you save Part 1, your answers exist only in this browser.'
   },
 
   // Shown on the first screen, one per part. null hides the estimate.
@@ -60,7 +77,9 @@ export const INTAKE_CONFIG = {
         'What it is and how it works. Use the specific names you\'d use with a colleague: the material, method, mechanism, or platform.',
         'What\'s new compared with the best current approach, and what that approach is.',
         'What results you have so far, with numbers where you have them.'
-      ]
+      ],
+      // gen-3.5 (wording spec A4): the confidentiality reminder, where the detail is asked for.
+      note: 'If the invention isn\'t filed yet, describe it at the level of a public abstract. See \'How NobleReach handles your submission\'.'
     },
     applications: {
       q: 'Where could it be used, and for whom?',
@@ -107,8 +126,9 @@ export const INTAKE_CONFIG = {
   // customer interviews after finishing each kind of I-Corps.
   icorpsInterviewFloor: { Regional: 20, National: 100 },
 
-  // Thank-you screen: what happens next.
-  nextSteps: 'The NobleReach team reviews every submission. If your project is a fit for a readiness interview, someone from the team will email you to set up a call.',
+  // Thank-you screen: what happens next. It promises no call and, until a
+  // response time is agreed (wording spec, F2), no timeframe.
+  nextSteps: 'The NobleReach team reads every application. If there\'s a next step for your project, someone will email you. You can update your answers any time with your return code.',
 
   // Pre-call brief questions (rule-based, no AI). {placeholders} are filled in
   // by src/intake/intake-brief.js. Tune wording here; selection rules live there.
@@ -164,6 +184,28 @@ export const INTAKE_CONFIG = {
     },
     // Business 3 (gen-3.1): startup path, no company yet.
     formationTrigger: 'What would trigger forming the company: a first SBIR proposal, an option or license, a paid pilot, outside investment, or a first hire?',
+    // gen-3.4: IP owner "Not sure, or shared" at IP 2 or higher (same priority as the evidence checks).
+    ipOwnerUnsure: 'Who holds title to the core IP, and has it been assigned or licensed to the project?',
+    // gen-3.4: "Read first" lines at the top of the brief, each shown only when
+    // its condition holds (rules in intake-brief.js readFirstLines()). They don't
+    // count toward maxQuestions. {owner} is the IP Owner answer.
+    readFirst: {
+      grantNoCompany: 'Grant-funded with no company yet. A low Funding level is expected and doesn\'t reflect the funding they have.',
+      earlyHealthGtm: 'Early health-track project. GTM 0 is expected at this stage.',
+      licensePath: 'License or partnership path. Company-formation steps in Business and Funding may not apply.',
+      ipHeldBy: 'The IP level rests on IP held by: {owner}.',
+      dualUse: 'Picked both government and commercial uses. Possibly dual-use.'
+    },
+    // gen-3.4: how each draft level was reached (the basis tag), shown on the
+    // brief and in the advisor's "From the intake" panel. {from} names the
+    // answer it was implied from.
+    basis: {
+      detail: 'backed by a detail',
+      confirmed: 'confirmed',
+      implied: 'implied from: {from}',
+      impliedNoSource: 'implied from another answer',
+      self: 'self-reported'
+    },
     ahead: 'You\'ve done "{done}" but not "{missing}". What\'s blocking that?',
     lowest: '{category}: what would it take to get to "{next}"?'
   }

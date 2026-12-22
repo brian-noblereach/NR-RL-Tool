@@ -25,10 +25,11 @@ const CATEGORY_ABBREVIATIONS = {
   "Mission Impact": "MI",
 };
 
-// Categories kept in the data, and in every stored score, but not offered
-// anywhere in the tool. Mission Impact is retired pending its own rework
-// (Brian, Oct 2026). Removing it from this set brings it back with its stored
-// scores intact; new saves simply stop writing it in the meantime.
+// Category keys that may still appear in stored scores but are not offered
+// anywhere in the tool. Mission Impact was retired in November 2026 and its
+// level text was dropped from the data in December 2026, pending a full rework
+// (Brian). Saved ventures and Smartsheet rows keep their Mission Impact scores
+// untouched; this set keeps the key hidden, and new saves do not write it.
 export const RETIRED_CATEGORIES = new Set(["Mission Impact"]);
 
 /**

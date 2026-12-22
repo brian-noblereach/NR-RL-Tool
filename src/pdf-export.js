@@ -86,10 +86,17 @@ export function savePdfSnapshot(options = {}) {
   const lh = 8;
 
   // Header
+  // Brand: the title in Fleet Navy over a thin Electric Cobalt rule.
   doc.setFont("helvetica", "bold");
   doc.setFontSize(16);
+  doc.setTextColor(29, 41, 91);
   doc.text("NobleReach Readiness Level Assessment", left, y);
-  y += lh + 2;
+  doc.setDrawColor(20, 98, 241);
+  doc.setLineWidth(0.6);
+  doc.line(left, y + 3, left + 178, y + 3);
+  doc.setDrawColor(0);
+  doc.setTextColor(0);
+  y += lh + 4;
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(12);

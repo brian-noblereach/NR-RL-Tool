@@ -62,6 +62,8 @@ export const COLUMNS = [
   { key: 'yearStarted', title: 'Year Started', group: 'Project', type: 'Text', writtenBy: 'app', notes: 'Year work on the project started ("Before 2020", or a year).' },
   { key: 'applicationsConsidered', title: 'Applications Considered', group: 'Project', type: 'Dropdown', options: ['One', '2 to 3', 'More than 3', 'Not sure'], writtenBy: 'app', notes: 'How many applications or markets they are considering for the technology.' },
   { key: 'customersIdentified', title: 'Customers Identified', group: 'Project', type: 'Dropdown', options: ['Yes', 'Not yet'], writtenBy: 'app', notes: 'Have they identified the specific customers or users who have this problem? Sets Market 1 and Product 1.' },
+  // gen-3.4. The other IP answers are checklist facts (Facts True, Also Done); this is the one IP pick.
+  { key: 'ipOwner', title: 'IP Owner', group: 'Project', type: 'Dropdown', options: ['The university or research institution', 'Our company', 'An employer or another organization', 'Not sure, or shared', 'No IP yet'], writtenBy: 'app', notes: 'Who owns the core IP today? (optional, IP screen). Not scored.' },
 
   // Written answers (Part 2, except the one-liner)
   { key: 'oneLiner', title: 'One-Line Description', group: 'Written answers', type: 'Text', writtenBy: 'app', notes: 'What it is and who it is for, in one sentence (required, up to 40 words).' },
@@ -101,6 +103,7 @@ export const COLUMNS = [
   { key: 'reviewFlags', title: 'Review Flags', group: 'Review', type: 'Text', writtenBy: 'app' },
   { key: 'unsureAbout', title: 'Unsure About', group: 'Review', type: 'Text', writtenBy: 'app' },
   { key: 'questionsForCall', title: 'Questions for the Call', group: 'Review', type: 'Text', writtenBy: 'app', notes: 'From the pre-call brief. The full brief is attached as precall-brief.html.' },
+  { key: 'readFirst', title: 'Read First', group: 'Review', type: 'Text', writtenBy: 'app', notes: 'Context lines from the top of the pre-call brief (gen-3.4), one per line, each only when its condition holds. Rebuilt with Part 2.' },
 
   // Evidence
   { key: 'evidence', title: 'Evidence', group: 'Evidence', type: 'Text', writtenBy: 'app' },

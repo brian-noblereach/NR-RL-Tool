@@ -1,12 +1,14 @@
 // smartsheet.js - Smartsheet Integration for RL Assessment Tool
-// Submits readiness level assessments to Smartsheet via Google Apps Script proxy
-// Pattern adapted from Qualification Tool v02
+// Reads and writes readiness level assessments through the Google Apps Script
+// proxy. Every call is one POST (postJSON in proxy-client.js): the token, the
+// scores and the call notes travel in the request body, never in a URL.
 
 import {
   AppState,
   saveCurrentVenture,
   getCurrentAssessmentNumber,
   recordSubmission,
+  generateStateHash,
   CATEGORY_NOTE_MAX
 } from "./state.js";
 
@@ -32,7 +34,7 @@ import {
 } from "./submission-requirements.js";
 import { normalizeTrackAssignment } from "./qualification-matching.js";
 import { hasSubLevel, formatScore, readScoreCell, coerceCategoryScore } from "./score-utils.js";
-import { PROXY_URL } from "./proxy-client.js";
+import { postJSON } from "./proxy-client.js";
 import { applicationPayload, readApplicationScores } from "./applications.js";
 import { Auth } from "./auth.js";
 
@@ -56,7 +58,38 @@ function checkUnauthorized(response) {
 
 // Configuration
 const MAX_STRING_LENGTH = 255;  // Max length for text fields
-const MAX_RETRIES = 2;          // Number of retry attempts
+const READ_TIMEOUT_MS = 30000;
+const WRITE_TIMEOUT_MS = 60000;
+// The review step's confirm button waits for this optional lookup, so it gives
+// up sooner; the assessment then saves without Institution / Track Assignment.
+const QUALIFICATION_TIMEOUT_MS = 15000;
+
+/**
+ * One POST to the proxy, with the session token attached. Never rejects.
+ *
+ * The request is sent exactly once. There is no retry here and callers must
+ * not add one for a write: a request that timed out may still have reached
+ * the sheet, so sending it again can create a second row.
+ *
+ * Resolves with the proxy's reply. When no reply could be read (offline,
+ * timeout, or not JSON) it resolves with { success: false, noReply: true,
+ * error }: for a write that means "not confirmed", not "not saved".
+ */
+async function proxyRequest(data, timeoutMs = READ_TIMEOUT_MS) {
+  try {
+    const response = await postJSON(withToken(data), { timeoutMs });
+    if (response && typeof response === "object") return response;
+    return { success: false, noReply: true, error: "The NobleReach database sent an empty reply." };
+  } catch (e) {
+    return {
+      success: false,
+      noReply: true,
+      error: e && e.name === "AbortError"
+        ? "The NobleReach database took too long to answer."
+        : "Could not reach the NobleReach database."
+    };
+  }
+}
 
 // Submission state
 let isSubmitting = false;
@@ -79,9 +112,19 @@ function sanitizeString(str, maxLength = MAX_STRING_LENGTH) {
 }
 
 /**
+ * A Smartsheet cell as trimmed text. A cell holding only digits arrives as a
+ * number, and a venture can be named "2048".
+ */
+function cellText(value) {
+  return String(value == null ? "" : value).trim();
+}
+
+/**
  * Submit RL assessment to Smartsheet.
  * Inserts a new row, or updates the loaded row when editing a saved assessment.
- * @returns {Promise<{success: boolean, message: string}>}
+ * The request is sent once. `unconfirmed` means no reply was read: the row may
+ * or may not have been written, and the draft stays marked as unsaved.
+ * @returns {Promise<{success: boolean, message: string, unconfirmed?: boolean}>}
  */
 export async function submitToSmartsheet() {
   if (isSubmitting) {
@@ -103,7 +146,7 @@ export async function submitToSmartsheet() {
     const isUpdate = AppState.isEditingExisting && AppState.smartsheetRowId;
     const action = isUpdate ? "smartsheet_rl_update" : "smartsheet_rl";
 
-    const requestData = withToken({
+    const requestData = {
       action: action,
       ...(isUpdate && { rowId: AppState.smartsheetRowId }),
       ...payload,
@@ -112,12 +155,34 @@ export async function submitToSmartsheet() {
       // A first save without a shared Venture ID gets one from the proxy
       // (the ID already used for that name, or a new one).
       ...(!isUpdate && !isSharedVentureId(AppState.ventureId) && { assignVentureId: true })
-    });
+    };
 
-    console.log(`[Smartsheet] ${isUpdate ? "Updating" : "Creating"} assessment:`, { ...requestData, token: "[redacted]" });
+    // Action and row only: the payload carries call notes and stays out of the console.
+    console.log(`[Smartsheet] ${action}${isUpdate ? " row " + AppState.smartsheetRowId : ""}`);
 
-    // Try submission with retry logic
-    const result = await submitWithRetry(requestData);
+    // What is being sent, so a change made while the request is in flight
+    // still shows as unsaved afterwards.
+    const draftId = AppState.activeVentureId;
+    const sentStateHash = generateStateHash();
+
+    // Sent once. No retry: see proxyRequest().
+    const result = await proxyRequest(requestData, WRITE_TIMEOUT_MS);
+
+    if (checkUnauthorized(result)) {
+      return { success: false, message: "Your session expired. Log in again, then save to the database." };
+    }
+
+    if (AppState.activeVentureId !== draftId) {
+      // Another assessment was opened while this one was being saved (main.js
+      // blocks that; this is the backstop). The reply belongs to the other
+      // draft, so its row ID must not be written into this one.
+      clearVentureDirectoryCache();
+      return {
+        success: false,
+        unconfirmed: true,
+        message: "Database save could not be confirmed. Please retry from Save to Database."
+      };
+    }
 
     if (result.success) {
       // Store rowId for future updates (if this was a new insert)
@@ -135,6 +200,7 @@ export async function submitToSmartsheet() {
       const timestamp = new Date().toISOString();
       AppState.lastSavedToSmartsheet = timestamp;
       recordSubmission();  // Records timestamp and state hash for re-submission tracking
+      AppState.lastSubmittedStateHash = sentStateHash;
       saveCurrentVenture();
 
       // The venture list must show this save next time it opens.
@@ -145,15 +211,18 @@ export async function submitToSmartsheet() {
       return { success: true, message: `Assessment ${actionMsg} to database` };
     }
 
-    if (checkUnauthorized(result)) {
-      return { success: false, message: "Your session expired. Log in again, then save to the database." };
+    if (result.noReply) {
+      // The request may or may not have reached the sheet. The draft stays in
+      // this browser, still marked as needing a database save.
+      console.warn("[Smartsheet] No reply to the save:", result.error);
+      return {
+        success: false,
+        unconfirmed: true,
+        message: "Database save could not be confirmed. Please retry from Save to Database."
+      };
     }
 
-    return {
-      success: false,
-      message: result.error || "Submission failed",
-      unconfirmed: !!result.unconfirmed
-    };
+    return { success: false, message: result.error || "Submission failed" };
 
   } catch (error) {
     console.error("[Smartsheet] Submission error:", error);
@@ -294,144 +363,6 @@ function clampTechnologyScore(score) {
 }
 
 /**
- * Submit with retry logic and exponential backoff
- * @param {Object} data - Request data
- * @param {number} maxRetries - Maximum number of retry attempts
- * @returns {Promise<{success: boolean, error?: string}>}
- */
-async function submitWithRetry(data, maxRetries = MAX_RETRIES) {
-  let lastError = null;
-
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    if (attempt > 0) {
-      // Exponential backoff: 1s, 2s, 4s...
-      const delay = 1000 * Math.pow(2, attempt - 1);
-      console.log(`[Smartsheet] Retry attempt ${attempt}/${maxRetries} after ${delay}ms`);
-      await new Promise(r => setTimeout(r, delay));
-    }
-
-    const result = await submitViaScript(data);
-
-    if (result.success) {
-      return result;
-    }
-
-    if (result.unconfirmed || result.error === "unauthorized") {
-      return result;
-    }
-    lastError = result.error || "Unknown error";
-    console.warn(`[Smartsheet] Attempt ${attempt + 1} failed:`, lastError);
-  }
-
-  return {
-    success: false,
-    error: `Failed after ${maxRetries + 1} attempts: ${lastError}`
-  };
-}
-
-/**
- * Submit via script tag (JSONP pattern)
- * Falls back to image beacon on failure
- * @param {Object} data - Request data
- * @returns {Promise<{success: boolean, error?: string}>}
- */
-function submitViaScript(data) {
-  return new Promise((resolve) => {
-    const timeoutMs = 5000;
-    let completed = false;
-
-    // Unique callback name
-    const callbackName = "rlSmartsheetCallback_" + Date.now();
-
-    // Encode data
-    const encodedData = encodeURIComponent(JSON.stringify(data));
-    const url = `${PROXY_URL}?data=${encodedData}&callback=${callbackName}`;
-
-    // Global callback
-    window[callbackName] = (response) => {
-      if (completed) return;
-      completed = true;
-      cleanup();
-      resolve(response || { success: true });
-    };
-
-    // Create script element
-    const script = document.createElement("script");
-    script.src = url;
-    script.async = true;
-    script.crossOrigin = "anonymous"; // no Google cookies, avoids the multi-account /u/1/ 404 (v06 fix, Nov 2026)
-
-    const cleanup = () => {
-      window[callbackName] = () => {};  // no-op for late JSONP responses
-      setTimeout(() => delete window[callbackName], 30000);
-      if (script.parentNode) script.parentNode.removeChild(script);
-    };
-
-    script.onerror = () => {
-      if (completed) return;
-      completed = true;
-      cleanup();
-      console.log("[Smartsheet] Script failed, trying image beacon");
-      // Attempt fallback, but do not mark the save confirmed without JSONP response.
-      submitViaImage(data).then(() => {
-        resolve({
-          success: false,
-          unconfirmed: true,
-          error: "Database save could not be confirmed. Please retry from Save to Database."
-        });
-      });
-    };
-
-    // Timeout - try image beacon
-    setTimeout(() => {
-      if (!completed) {
-        completed = true;
-        cleanup();
-        console.log("[Smartsheet] Script timeout, trying image beacon");
-        submitViaImage(data).then(() => {
-          resolve({
-            success: false,
-            unconfirmed: true,
-            error: "Database save could not be confirmed. Please retry from Save to Database."
-          });
-        });
-      }
-    }, timeoutMs);
-
-    console.log("[Smartsheet] Submitting via script tag");
-    document.body.appendChild(script);
-  });
-}
-
-/**
- * Fire-and-forget image beacon fallback
- * @param {Object} data - Request data
- * @returns {Promise<{attempted: boolean, confirmed: boolean}>}
- */
-function submitViaImage(data) {
-  return new Promise((resolve) => {
-    const encodedData = encodeURIComponent(JSON.stringify(data));
-    const url = `${PROXY_URL}?data=${encodedData}`;
-
-    const img = new Image();
-    img.crossOrigin = "anonymous";
-    img.onload = () => {
-      console.warn("[Smartsheet] Image beacon completed but response is unverified");
-      resolve({ attempted: true, confirmed: false });
-    };
-    img.onerror = () => {
-      console.warn("[Smartsheet] Image beacon attempted but response is unverified");
-      resolve({ attempted: true, confirmed: false });
-    };
-
-    console.warn("[Smartsheet] Attempting unverified image beacon fallback");
-    img.src = url;
-
-    setTimeout(() => resolve({ attempted: true, confirmed: false }), 2000);
-  });
-}
-
-/**
  * Check if currently submitting
  * @returns {boolean}
  */
@@ -442,39 +373,6 @@ export function isCurrentlySubmitting() {
 // ============================================
 // VENTURE DIRECTORY (advisor venture picker, v07)
 // ============================================
-
-/**
- * One JSONP GET to the proxy. Resolves with the response, or with
- * { success: false, error } on a script error or timeout (never rejects).
- */
-function jsonpRequest(data, { timeoutMs = 15000, prefix = "rlProxyCallback_" } = {}) {
-  return new Promise((resolve) => {
-    let completed = false;
-    const callbackName = prefix + Date.now() + "_" + Math.floor(Math.random() * 1e6);
-    const url = `${PROXY_URL}?data=${encodeURIComponent(JSON.stringify(withToken(data)))}&callback=${callbackName}`;
-    const script = document.createElement("script");
-    script.src = url;
-    script.async = true;
-    script.crossOrigin = "anonymous"; // no Google cookies, avoids the multi-account /u/1/ 404 (v06 fix, Nov 2026)
-
-    const cleanup = () => {
-      window[callbackName] = () => {};  // no-op for late JSONP responses
-      setTimeout(() => delete window[callbackName], 30000);
-      if (script.parentNode) script.parentNode.removeChild(script);
-    };
-    const finish = (response) => {
-      if (completed) return;
-      completed = true;
-      cleanup();
-      resolve(response);
-    };
-
-    window[callbackName] = (response) => finish(response || { success: false, error: "Empty response" });
-    script.onerror = () => finish({ success: false, error: "Could not reach the NobleReach database." });
-    setTimeout(() => finish({ success: false, error: "The NobleReach database took too long to answer." }), timeoutMs);
-    document.body.appendChild(script);
-  });
-}
 
 let directoryCache = null;
 let directoryCacheTime = 0;
@@ -489,13 +387,15 @@ export async function fetchVentureDirectory({ force = false } = {}) {
   if (!force && directoryCache && Date.now() - directoryCacheTime < DIRECTORY_CACHE_TTL) {
     return { ok: true, ventures: directoryCache };
   }
-  const response = await jsonpRequest({ action: "rl_directory" }, { prefix: "rlDirectoryCallback_" });
-  if (!response || !response.success) {
+  const response = await proxyRequest({ action: "rl_directory" });
+  if (!response.success) {
     if (checkUnauthorized(response)) return { ok: false, ventures: [], error: "Your session expired. Log in again." };
-    return { ok: false, ventures: [], error: (response && response.error) || "Could not load ventures." };
+    return { ok: false, ventures: [], error: response.error || "Could not load ventures." };
   }
   const ventures = (response.ventures || []).map(v => ({
     ...v,
+    // A project titled "2048" comes back from Smartsheet as a number.
+    ventureName: cellText(v.ventureName),
     assessments: processRLAssessments(v.assessments || []).map(a => ({ ...a, ventureKey: v.key }))
   }));
   directoryCache = ventures;
@@ -510,16 +410,62 @@ export function clearVentureDirectoryCache() {
 
 /**
  * Mark a venture Active, Graduated, or Inactive (written to all its RL rows).
- * @returns {Promise<{ success: boolean, error?: string }>}
+ * Sent once. `unconfirmed` means no reply was read, so the change may or may
+ * not have been made: the caller should reload the list rather than resend.
+ * @returns {Promise<{ success: boolean, error?: string, unconfirmed?: boolean }>}
  */
 export async function setVentureStatus(ventureKey, status) {
-  const response = await jsonpRequest({ action: "rl_venture_status", ventureKey, status }, { prefix: "rlStatusCallback_" });
-  if (response && response.success) {
+  const response = await proxyRequest({ action: "rl_venture_status", ventureKey, status }, WRITE_TIMEOUT_MS);
+  if (response.success) {
     clearVentureDirectoryCache();
     return { success: true };
   }
   if (checkUnauthorized(response)) return { success: false, error: "Your session expired. Log in again." };
-  return { success: false, error: (response && response.error) || "Could not update the status." };
+  if (response.noReply) {
+    clearVentureDirectoryCache();
+    return {
+      success: false,
+      unconfirmed: true,
+      error: "The status change could not be confirmed. Reopen the venture list to check it."
+    };
+  }
+  return { success: false, error: response.error || "Could not update the status." };
+}
+
+// ============================================
+// INTAKE SUMMARY (advisor workspace "From the intake" panel, gen-3.4)
+// ============================================
+
+const intakeSummaryCache = new Map(); // ventureId -> { at, result }
+const INTAKE_SUMMARY_TTL = 2 * 60 * 1000;
+
+/**
+ * The latest intake submission for a venture (proxy action intake_summary).
+ * Never rejects. status:
+ *   'found'       - summary is set (recordError when record.json couldn't be read)
+ *   'none'        - the venture has no intake submission
+ *   'unsupported' - an older proxy without the action: show no panel
+ *   'error'       - the proxy or the intake sheet couldn't be reached
+ * @returns {Promise<{ status: string, summary?: object, recordError?: string, error?: string }>}
+ */
+export async function fetchIntakeSummary(ventureId, { force = false } = {}) {
+  const key = String(ventureId || "").toUpperCase();
+  if (!isSharedVentureId(key)) return { status: "none" };
+  const hit = intakeSummaryCache.get(key);
+  if (!force && hit && Date.now() - hit.at < INTAKE_SUMMARY_TTL) return hit.result;
+
+  const response = await proxyRequest({ action: "intake_summary", ventureId: key });
+  let result;
+  if (response.success) {
+    result = response.found
+      ? { status: "found", summary: response.summary || {}, recordError: response.recordError || null }
+      : { status: "none" };
+    intakeSummaryCache.set(key, { at: Date.now(), result });
+    return result;
+  }
+  if (checkUnauthorized(response)) return { status: "error", error: "Your session expired. Log in again." };
+  if (/^Unknown action/.test(String(response.error || ""))) return { status: "unsupported" };
+  return { status: "error", error: response.error || "Could not load the intake." };
 }
 
 // ============================================
@@ -532,20 +478,20 @@ export async function setVentureStatus(ventureKey, status) {
  * @returns {Promise<Array<{name, ventureName, portfolio, advisorName, advisorNames, institution, trackAssignment, source, timestamp}>>}
  */
 export async function fetchQualificationRecords() {
-  const response = await jsonpRequest({ action: "smartsheet_list", limit: 500 }, { timeoutMs: 8000, prefix: "rlQualCallback_" });
-  if (!response || !response.success || !response.assessments) {
-    console.warn("[Smartsheet] Failed to fetch from Qual sheet:", response);
+  const response = await proxyRequest({ action: "smartsheet_list", limit: 500 }, QUALIFICATION_TIMEOUT_MS);
+  if (!response.success || !Array.isArray(response.assessments)) {
+    console.warn("[Smartsheet] Failed to fetch from Qual sheet:", response.error || "no records in the reply");
     checkUnauthorized(response);
     return [];
   }
   return response.assessments
-    .filter(a => a.ventureName && typeof a.ventureName === "string" && a.ventureName.trim())
+    .filter(a => a && cellText(a.ventureName))
     .map(a => ({
-      name: a.ventureName.trim(),
-      ventureName: a.ventureName.trim(),
+      name: cellText(a.ventureName),
+      ventureName: cellText(a.ventureName),
       portfolio: a.portfolio || "",
       advisorName: a.advisorName || "",
-      advisorNames: a.advisorName ? [a.advisorName.trim().toLowerCase()] : [],
+      advisorNames: cellText(a.advisorName) ? [cellText(a.advisorName).toLowerCase()] : [],
       institution: a.institution || "",
       trackAssignment: normalizeTrackAssignment(a.trackAssignment),
       source: "qual",
@@ -560,7 +506,7 @@ export async function fetchQualificationRecords() {
  */
 function processRLAssessments(raw) {
   return raw
-    .filter(a => a.ventureName && a.ventureName.trim())
+    .filter(a => a && cellText(a.ventureName))
     .map(a => processRLAssessment(a))
     .sort((a, b) => {
       // Sort by date descending (most recent first)
@@ -574,7 +520,7 @@ function processRLAssessment(a) {
   const assessment = {
     rowId: a.rowId,
     ventureId: a.ventureId || "",
-    ventureName: a.ventureName.trim(),
+    ventureName: cellText(a.ventureName),
     advisorName: a.advisorName || "",
     portfolio: a.portfolio || "",
     institution: a.institution || "",

@@ -8,7 +8,7 @@
 // and the generator reproduces it verbatim.
 //
 // Framework version: November 2026
-// Content SHA-256:   43d21ee1a39fb4cd2dece23ac47f534e7dcd8b89f0457141f207d278bac0af8d
+// Content SHA-256:   a241633f281267806db2bc1e774f093611e546467ab7fa4366604f0e0a616f44
 //
 // Plain text, not HTML: renderers escape it.
 

@@ -2,16 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; img-src 'self' data:; style-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <!-- The policy above: scripts, styles and fonts from this site only, and
+       connections only to the proxy. An inline script, an on...= handler or a
+       style attribute will not run: use a class in assets/styles.css and a
+       listener in src/. -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  
-  <!-- NobleReach Brand Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=General+Sans:wght@400;500;600;700&family=Space+Mono&display=swap" rel="stylesheet">
-  <!-- Clash Display via CDN (fontshare alternative) -->
-  <link href="https://api.fontshare.com/v2/css?f[]=clash-display@400,500,600,700&display=swap" rel="stylesheet">
-  
+
   <title>BRL Assessment | NobleReach</title>
+  <!-- Brand colours and typefaces (self-hosted DM Sans), then the page styles. -->
+  <link rel="stylesheet" href="assets/brand.css" />
   <link rel="stylesheet" href="assets/styles.css" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 </head>
@@ -19,7 +20,7 @@
   <!-- Access Control Overlay -->
   <div id="auth-overlay" class="auth-overlay">
     <div class="auth-card">
-      <img src="assets/logo-icon.svg" alt="NobleReach" width="48" height="48">
+      <img src="assets/logo-icon-navy.svg" alt="NobleReach" width="48" height="48">
       <h2>Business Readiness Levels</h2>
       <p class="auth-subtitle">Enter your access code to continue</p>
       <form id="auth-form" class="auth-form">
@@ -46,7 +47,7 @@
           loading="eager"
         />
         <span class="brand-title">
-          NobleReach<span class="tm">™</span> Business Readiness Levels
+          NobleReach Business Readiness Levels
         </span>
       </div>
 
@@ -59,6 +60,9 @@
           </svg>
         </button>
         <button id="btn-export-pdf" class="btn small outline">Save PDF</button>
+        <!-- Shown to internal and external users alike: nothing under
+             body.external-mode hides it. Wired in main.js (handleSignOut). -->
+        <button id="btn-sign-out" class="btn small outline" title="Sign out and remove this tool's assessments from this browser">Sign out</button>
       </div>
     </div>
 
@@ -149,6 +153,11 @@
         </div>
         <p class="workspace-subtext">Last changed: <time id="assessed-at">&mdash;</time></p>
       </details>
+
+      <!-- From the intake (gen-3.4, internal only): the applicant's self-report
+           for a venture that came through the intake. Populated by
+           src/intake-panel.js; hidden when there is no submission. -->
+      <details class="intake-panel" id="intake-panel" hidden></details>
     </section>
 
     <!-- TOOLBAR -->
@@ -204,6 +213,10 @@
                (populated by renderFrameworkNotice() in main.js). -->
           <div id="framework-notice" class="framework-notice" role="status" hidden></div>
 
+          <!-- The intake's draft level for this category, its basis, and the items
+               done ahead (gen-3.4, internal only; src/intake-panel.js). -->
+          <div id="intake-category-note" class="intake-category-note" hidden></div>
+
           <!-- Optional per-category note, both modes (populated by external-flow.js).
                Sits above the level cards so it's visible without scrolling. -->
           <div id="category-notes" class="category-notes"></div>
@@ -244,7 +257,7 @@
 
         <ul class="welcome-features if-internal">
           <li><strong>Choose a venture</strong>, then edit one of your saved assessments or start a new one. Not listed? Add it from the same list.</li>
-          <li><strong>Score each category</strong> at the highest level fully reached. Levels are cumulative. Turn on <strong>Life Science venture</strong> for health products, and <strong>Dual-use venture</strong> when the technology is going to both commercial and government buyers.</li>
+          <li><strong>Score each category</strong> at the highest level fully reached. Levels are cumulative. Turn on <strong>Life Science venture</strong> for health products<span data-dual-use>, and <strong>Dual-use venture</strong> when the technology is going to both commercial and government buyers</span>.</li>
           <li><strong>Review &amp; save</strong> writes the assessment to the NobleReach database; <strong>Save PDF</strong> keeps a local copy.</li>
         </ul>
 
@@ -380,7 +393,8 @@
   </div>
 
   <!-- Data + scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <!-- jsPDF 2.5.1, served from this site (no CDN) -->
+  <script src="assets/vendor/jspdf.umd.min.js"></script>
   <script type="module" src="src/main.js"></script>
 
 </body>

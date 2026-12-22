@@ -2,8 +2,14 @@
 // Verifies password against Google Apps Script proxy, stores signed token in localStorage.
 // Token is tied to a password version — rotating the password invalidates all sessions.
 // The proxy checks this token on every data action (see proxy-update/Code.gs ACTION_ROLES).
+// Login and verify are POSTs (postJSON), so the access code and the token
+// travel in the request body, never in a URL.
 
-import { PROXY_URL } from './proxy-client.js';
+import { postJSON } from './proxy-client.js';
+
+// checkAccess() holds the page until verify answers; past this the cached
+// session is used (offline grace).
+const VERIFY_TIMEOUT_MS = 15000;
 
 const STORAGE_KEY = 'noblereach_access_token';
 const ROLE_KEY = 'noblereach_user_role';
@@ -66,34 +72,34 @@ export const Auth = {
    * Returns { success, error? }
    */
   async login(password) {
+    let data;
     try {
-      const url = `${PROXY_URL}?action=auth&password=${encodeURIComponent(password)}`;
-      const response = await fetch(url);
-      const data = await response.json();
-
-      if (data.success && data.token) {
-        if (!ADVISOR_ROLES.includes(data.role)) {
-          return { success: false, error: 'Invalid password' };
-        }
-        localStorage.setItem(STORAGE_KEY, data.token);
-        this.role = data.role;
-        localStorage.setItem(ROLE_KEY, this.role);
-        return { success: true };
-      }
-
-      return { success: false, error: data.error || 'Invalid password' };
+      data = await postJSON({ action: 'auth', password });
     } catch (e) {
       return { success: false, error: 'Unable to connect. Please try again.' };
     }
+
+    if (data && data.success && data.token && ADVISOR_ROLES.includes(data.role)) {
+      localStorage.setItem(STORAGE_KEY, data.token);
+      this.role = data.role;
+      localStorage.setItem(ROLE_KEY, this.role);
+      return { success: true };
+    }
+
+    // A proxy older than v13 doesn't answer sign-in by POST. Say so, rather
+    // than blaming the access code.
+    if (data && /^Unknown action/.test(String(data.error || ''))) {
+      return { success: false, error: "The server needs updating before you can sign in. The access code wasn't checked." };
+    }
+    // One message for every other refusal, whatever the proxy's error text says.
+    return { success: false, error: "That access code didn't match." };
   },
 
   /**
-   * Verify token with server.
+   * Verify token with server. Throws when the proxy can't be reached.
    */
   async verifyToken(token) {
-    const url = `${PROXY_URL}?action=verify&token=${encodeURIComponent(token)}`;
-    const response = await fetch(url);
-    return await response.json();
+    return await postJSON({ action: 'verify', token }, { timeoutMs: VERIFY_TIMEOUT_MS });
   },
 
   /**

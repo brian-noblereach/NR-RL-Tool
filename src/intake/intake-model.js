@@ -46,6 +46,25 @@
 // gen-3.3 (Nov 19, 2026) follows the workbook's "one or a few" target markets
 // (Market 3-4, GTM 1): wording only, same gates. Market 4 still counts 20+
 // confirming interviews in total, not per market (Brian's choice).
+// gen-3.4 (Dec 11, 2026; docs/superpowers/specs/2026-12-11-intake-gen-3-4-
+// feedback-spec.md, from HBS Foundry's storyboard and Veronica's BRL review):
+// a payment no longer implies a tested price (a one-click confirm on the
+// evidence screen instead), a TRL/Regulatory mismatch flag, a basis tag for
+// each draft level, an optional "Who owns the core IP today?" pick, two help
+// lines (public disclosure, who counts as an interview), and "business lead"
+// for "CEO" in the help pick.
+// gen-3.5 (Dec 11, 2026; docs/superpowers/specs/2026-12-11-intake-wording-
+// proposals.md, approved by Brian): wording and help lines only, no scoring
+// change. The Customers pick names "the problem your technology solves";
+// "outside your own lab or team" for "outside your university"; a formed
+// company gets its own wording on "You and the project" (FOUNDER_Q_COMPANY),
+// and the default time questions ask about work beyond the research itself;
+// the first IP item's help explains the four kinds of protection, and the
+// disclosure warning moves to "presented or published"; the evidence screen is
+// "A few follow-up details"; a shorter first Funding item; help on the pitch
+// deck and the business lead; "about monthly or more" for advisors; the
+// I-Corps question. The "paid" item is shown to everyone (it was hidden until
+// a letter of intent or a tested price was ticked).
 //
 // CONTENT RULE (CLAUDE.md rule 1c): the wording in TRACK_OPTS, NEXT, IMPLIES,
 // SCREENS, and the gate-signal / flag text is Brian's. Prototype strings are
@@ -57,7 +76,9 @@
 // Answers state `A`:
 //   Part 1: { applicant, project (incl. started, appCount), problem:{known},
 //     founder, stage, F:{fact:bool}, I:{fact:source}, unsure:{screenId:true},
+//     ipOwner (IP screen, optional),
 //     evidence screen: E:{fact:text}, src:{fact:{from,said}}, count, confirm, techEv,
+//     priceTested (gen-3.4: did the payment test a price?),
 //     consent:{help, completedWith, ack, aiOptOut} }
 //   Part 2: { written:{technology, applications, impact, nsRelevance},
 //     perspective:{whyText, changed, nothing, collaborators},
@@ -117,7 +138,9 @@ const HEALTH_LABEL={
 export const IMPLIES={
  ftime:['t_commit'], c_mvp:['c_proto'], c_reqs:['c_proto'], c_proto:['c_concept'], c_concept:['c_talk','d_product'],
  c_path:['c_talk','d_path'], c_outreach:['c_talk'], c_price:['c_talk','d_business'], c_wtp:['c_talk'],
- c_paid:['c_wtp','c_price'], c_rev:['c_paid'],
+ // gen-3.4: a payment (sponsored research, an option or license) doesn't test a
+ // product price, so c_price comes from a one-click confirm instead (PRICE_TESTED_Q).
+ c_paid:['c_wtp'], c_rev:['c_paid'],
  ip3:['ip2'], ip2:['ip1'], ip5:['ip3'], ip7:['ip3'], ip8:['ip6','ip5'], ip_tsprog:['ip_ts'],
  d_product:['d_business'], d_roles:['d_first'], f_applied:['f1'], f_received:['f_applied'],
  t_full:['t_roles'], t_roles:['t_commit'], t_agree:['t_commit'], t_added:['t_commit'], t_lead:['t_commit'],
@@ -162,14 +185,31 @@ export const SOURCES=[CONVERSATIONS,'Our own experience','Published research or 
 export const SOURCE_ITEMS={d_first:'Target markets',d_why:'Why customers would choose you',c_price:'Price'};
 // gen-3.0 (Brian, Oct 29, 2026).
 // Market 1 and Product 1: an explicit answer, never an unticked box.
-export const CUSTOMERS_KNOWN_Q='Have you identified the specific customers or users who have this problem?';
+// gen-3.5: the problem description moved to Part 2 in gen-3.0, so "this problem" had nothing to point to.
+export const CUSTOMERS_KNOWN_Q='Have you identified specific customers or users who have the problem your technology solves?';
 export const CUSTOMERS_KNOWN=['Yes','Not yet'];
 // Moved from Materials to the Part 1 submit screen; team_vs_help reads it.
-export const HELP=['Introductions to potential customers','A business co-founder or CEO','IP or licensing guidance','Help applying for SBIR/STTR or grants','Investor introductions','Product or engineering help','Regulatory or certification guidance','A mentor in my industry'];
+// gen-3.4: "business lead" for "CEO". The team_vs_help flag compares against the constant.
+export const HELP_BUSINESS_LEAD='A business co-founder or business lead';
+export const HELP=['Introductions to potential customers',HELP_BUSINESS_LEAD,'IP or licensing guidance','Help applying for SBIR/STTR or grants','Investor introductions','Product or engineering help','Regulatory or certification guidance','A mentor in my industry'];
 export const COMPLETED_WITH=['No','Someone on the project','A tech transfer office','An advisor or mentor'];
+// gen-3.5: the question above the I-Corps options (it was a bare "I-Corps" label).
+export const ICORPS_Q='Have you taken part in NSF I-Corps?';
 export const ICORPS_HELP='An NSF program that teaches research teams to test a commercial idea by interviewing potential customers. Universities run shorter regional versions; NSF runs the national program.';
 // Shown once under the technology question on the therapeutics track.
 export const GLP_GMP_HELP='GLP (Good Laboratory Practice) is the quality standard for safety studies submitted to FDA; most academic studies are non-GLP. GMP (Good Manufacturing Practice) is the standard for making material given to people.';
+// gen-3.4 (spec change 7): on c_talk, and repeated under the interview count on the evidence screen.
+export const INTERVIEW_HELP="Count people who have this problem or could buy or approve a purchase, outside your own lab or team. Friends, colleagues, and classmates count only if they're in that position.";
+// gen-3.4 (spec change 6): one optional pick on the IP screen, after the checklist. Not scored.
+export const IP_OWNER_Q='Who owns the core IP today?';
+export const IP_OWNER_UNSURE='Not sure, or shared';
+export const IP_OWNERS=['The university or research institution','Our company','An employer or another organization',IP_OWNER_UNSURE,'No IP yet'];
+// Owners the brief's "Read first" names when the IP level rests on IP held by someone else.
+export const IP_OWNERS_ELSEWHERE=['The university or research institution','An employer or another organization'];
+// gen-3.4 (spec change 2): asked on the evidence screen when c_paid is true and
+// the applicant didn't tick c_price. "Yes" sets c_price (basis "confirmed").
+export const PRICE_TESTED_Q="Did that payment test a specific price for what you're building?";
+export const PRICE_TESTED=['Yes','No','Not sure'];
 /** Year work started: "Before 2020", then each year to this one. */
 export function yearOptions(now = new Date()) {
   const out = ['Before 2020'];
@@ -181,6 +221,26 @@ export function track(A) { return FORM_TRACK[A.project && A.project.form] || 'Ge
 export function isHealth(A) { return HEALTH_TRACKS.includes(track(A)); }
 export function hasFacilities(A) { return FACILITY_FORMS.includes(A.project && A.project.form); }
 function companyFormed(A) { return !!(A.project && A.project.company === 'Yes'); }
+// gen-3.5 (wording spec B3, B4): the "You and the project" questions. The
+// default time questions ask about work beyond the research itself, so a
+// student who works on the research full time doesn't answer "Full time". A
+// formed company gets its own wording. Same keys, same options, same scoring.
+export const FOUNDER_Q={
+ why:"What's the main reason you want to take this beyond the lab?",
+ role:'If a company forms, what role do you want?',
+ spent:'In the last three months, have you spent time on taking this beyond the lab (customers, IP, funding, a business plan), apart from the research itself?',
+ hours:'How many hours a week can you put toward that over the next six months?',
+ fullTime:'Does anyone plan to work on that full time?',
+};
+export const FOUNDER_Q_COMPANY={
+ why:"What's the main reason you're building this?",
+ role:'What is your role in the company?',
+ spent:'In the last three months, have you spent time on the business side of this?',
+ hours:'How many hours a week can you put toward this over the next six months?',
+ fullTime:'Does anyone plan to work on this full time?',
+};
+/** The wording of the "You and the project" questions for this applicant. */
+export function founderQuestions(A) { return companyFormed(A) ? FOUNDER_Q_COMPANY : FOUNDER_Q; }
 export const LICENSE_OUTCOME = 'Work with an existing company (license or partnership)';
 /* Outcome pick ("You and the project"): undefined until answered. */
 function outcome(A) { return A.founder && A.founder.outcome ? A.founder.outcome : undefined; }
@@ -233,8 +293,8 @@ export const SCREENS=[
  {id:'applicant',part:1,type:'applicant',sect:'Applicant'},
  {id:'project',part:1,type:'project',sect:'Project'},
  {id:'founder',part:1,type:'founder',sect:'You and the project'},
- {id:'cust',part:1,type:'multi',sect:'Customers',q:'Which of these have happened with potential customers or users outside your university?',items:[
-   {k:'c_talk',cat:'Market',lvl:2,label:'Talked with them about the problem',special:'count'},
+ {id:'cust',part:1,type:'multi',sect:'Customers',q:'Which of these have happened with potential customers or users outside your own lab or team?',items:[
+   {k:'c_talk',cat:'Market',lvl:2,label:'Talked with them about the problem',special:'count',help:INTERVIEW_HELP},
    {k:'c_concept',cat:'Product',lvl:3,label:'Shown them a description, sketch, or mockup of the product, and they found it useful'},
    {k:'c_proto',cat:'Product',lvl:4,label:'Had them use a working prototype and give feedback',ev:'Who used it? Organization and role'},
    {k:'c_mvp',cat:'Product',lvl:5,label:'They get real value today from a minimum version of the product',showIf:s=>s.has('c_proto'),notHealth:true},
@@ -244,7 +304,9 @@ export const SCREENS=[
    {k:'c_outreach',cat:'GTM',lvl:6,label:'Reached out to them in a structured way using your own sales materials (one-pager, deck, demo)'},
    {k:'c_price',cat:'Business',lvl:4,label:'Tested a specific price with them'},
    {k:'c_wtp',cat:'Market',lvl:5,label:'Received a letter of intent, purchase order, or a written price they would accept',ev:'Which organization?'},
-   {k:'c_paid',cat:'Business',lvl:5,label:'A customer or partner paid for a test sale, paid pilot, contract, sponsored research, or an option or license',ev:'Who paid, and for what?',showIf:s=>s.has('c_wtp')||s.has('c_price')},
+   // gen-3.5: shown to everyone. It was hidden until a letter of intent or a tested price was
+   // ticked, so a sponsored research agreement with neither was never seen. Scoring is unchanged.
+   {k:'c_paid',cat:'Business',lvl:5,label:'A customer or partner paid for a test sale, paid pilot, contract, sponsored research, or an option or license',ev:'Who paid, and for what?'},
    {k:'c_rev',cat:'Business',lvl:6,label:'You earn ongoing revenue from the model you plan to grow',ev:'Roughly how much per year? (optional)',evOptional:true,showIf:s=>s.has('c_paid')},
  ]},
  {id:'docs',part:1,type:'multi',sect:'Plans on paper',q:'Which of these have you worked out and written down?',items:[
@@ -263,7 +325,7 @@ export const SCREENS=[
  ]},
  {id:'tech',part:1,type:'tech',sect:'Technology'},
  {id:'ip',part:1,type:'multi',sect:'Intellectual property',q:'Which of these are true for the IP behind your technology?',items:[
-   {k:'ip1',cat:'IP',lvl:1,label:'We know which parts could be protected, and how (patent, trade secret, copyright, or trademark)'},
+   {k:'ip1',cat:'IP',lvl:1,label:'We know which parts could be protected, and how (patent, trade secret, copyright, or trademark)',help:'A patent protects an invention, a trade secret protects know-how you keep confidential, copyright protects code and writing, a trademark protects a name.'},
    {k:'ip2',cat:'IP',lvl:2,label:"An invention disclosure is filed with the university's tech transfer office, or IP counsel is engaged",help:"A confidential form describing an invention, filed with your university's tech transfer or innovation office. If you've talked with that office about this work, you may already have filed one."},
    {k:'ip3',cat:'IP',lvl:3,label:'A patent application has been filed (provisional or full)',ev:'Application number(s)',evOptional:true,help:'A provisional application secures a filing date for 12 months and is not examined. A full (non-provisional) application is the one the patent office examines.'},
    {k:'ip_ts',cat:'IP',lvl:3,label:'Trade secrets are documented, with controls on who can access them',help:'Know-how kept confidential instead of patented, such as a process, a formulation, or source code. It stays protected only while access is controlled.'},
@@ -277,14 +339,14 @@ export const SCREENS=[
    {k:'ip_search',label:'A search for related patents (prior art or landscape search)',help:"A search of existing patents and publications for work close to yours, to see what's already claimed."},
    {k:'ip_fto',label:'A freedom-to-operate review',help:"A review, usually by a patent attorney, of whether making or selling your product would infringe someone else's patents. It's different from checking whether your own idea can be patented."},
    {k:'ip_copyright',label:'Software or content copyright is registered'},
-   {k:'ip_public',label:'The work has been presented or published publicly',ev:'Link or DOI',evOptional:true},
+   {k:'ip_public',label:'The work has been presented or published publicly',ev:'Link or DOI',evOptional:true,help:"Presenting, publishing, or posting about the invention in public counts as disclosure. In most countries that ends the chance to patent it, and in the US it starts a one-year deadline. Check with your tech transfer office before you present. If you've already published, check the box anyway; it helps us point you to the right advice."},
  ]},
  {id:'team',part:1,type:'multi',sect:'Team',q:'Which of these describe the people working on this?',items:[
    {k:'t_commit',cat:'Team',lvl:1,label:'At least one person spends regular time moving this toward a business, beyond the research itself'},
-   {k:'t_adv',cat:'Team',lvl:2,label:'Advisors or mentors with relevant industry experience give input on a regular basis'},
+   {k:'t_adv',cat:'Team',lvl:2,label:'Advisors or mentors with relevant industry experience give input on a regular basis (about monthly or more)'},
    {k:'t_agree',cat:'Team',lvl:3,label:'The people starting it have written down how ownership is split, who does what, and how decisions are made'},
-   {k:'t_lead',cat:'Team',lvl:3,label:'One person is named as the business or entrepreneurial lead, and you know which roles to hire next'},
-   {k:'t_added',cat:'Team',lvl:4,label:'Someone has joined beyond the original founders in a key technical or business role (equity can still be undecided)'},
+   {k:'t_lead',cat:'Team',lvl:3,label:'One person is named as the business or entrepreneurial lead, and you know which roles to hire next',help:"The person responsible for the business side: customers, funding, partnerships. They don't need a title."},
+   {k:'t_added',cat:'Team',lvl:4,label:'Someone has joined beyond the people who started it, in a key technical or business role (equity can still be undecided)'},
    {k:'t_roles',cat:'Team',lvl:5,label:'The core team is working together with clear roles, even if some needed skills are still missing'},
    {k:'t_full',cat:'Team',lvl:6,label:'The team has every skill needed right now, including experienced business leadership, and everyone spends significant time'},
    {k:'t_orgplan',cat:'Team',lvl:7,label:'There is a written plan for how the organization will grow over the next two years',company:true},
@@ -292,14 +354,14 @@ export const SCREENS=[
    {k:'t_stable',cat:'Team',lvl:9,label:'The leadership team has stayed in place and performed well over several years',company:true,showIf:s=>s.has('t_board')},
  ]},
  {id:'fund',part:1,type:'multi',sect:'Funding',q:'Which of these funding steps have you taken?',items:[
-   {k:'f1',cat:'Funding',lvl:1,label:'You can name the funding options that fit your stage (SBIR/STTR, angels, venture capital, strategic partners), what each expects, and roughly how much you need to reach your next milestone',help:'SBIR and STTR are federal programs that fund research and development at small businesses. STTR requires a formal partnership with a research institution.'},
+   {k:'f1',cat:'Funding',lvl:1,label:'You know which kinds of funding fit your stage and roughly how much you need for your next milestone',help:'SBIR and STTR are federal programs that fund research and development at small businesses. STTR requires a formal partnership with a research institution.'},
    {k:'f_applied',cat:'Funding',lvl:2,label:'Applied for funding, or prepared a specific ask for a funder (grant application, pitch competition, friends and family)'},
-   {k:'f_received',label:'Received grants or other non-dilutive funding (SBIR/STTR, gap funds, prizes)',ev:'List each grant: agency, amount, and period.',evOptional:true,help:"Money that doesn't cost any ownership: grants, SBIR/STTR awards, prizes, and gap funds."},
+   {k:'f_received',label:'Received grants or other non-dilutive funding (SBIR/STTR, gap funds, prizes)',ev:'List each grant: agency, amount, and period.',evOptional:true,help:"Money that doesn't cost any ownership: grants, SBIR/STTR awards, prizes, and gap funds (small university grants for moving research toward use)."},
    {k:'f_private',label:'Received angel, venture capital, or other private investment',ev:'Source and amount.',evOptional:true},
    {k:'f_programs',label:'Taken part in other accelerators or programs, or won awards or competitions',ev:'Which ones, and when?',evOptional:true},
    {k:'f_proj',label:'A 12-month financial projection that ties funding needs to milestones'},
    {k:'f_cap',company:true,label:'A cap table showing who owns what share of the company',help:'A table of who owns what share of the company.'},
-   {k:'f_deck',label:'A pitch deck'},
+   {k:'f_deck',label:'A pitch deck',help:'A short slide presentation that introduces the project to funders.'},
    {k:'f_model',label:'A three-year financial model with revenue projections'},
    {k:'f5',cat:'Funding',lvl:5,company:true,label:'Legal documents organized for funder review (IP assigned to the company, key contracts, employment agreements)'},
    {k:'f6',cat:'Funding',lvl:6,company:true,label:'A data room ready for investors, with documents reviewed by experienced counsel',showIf:s=>s.has('f5'),help:'An organized, shared folder of the documents investors review before investing.'},
@@ -334,7 +396,7 @@ export const SCREENS=[
  ]},
  // Every follow-up to a ticked box, after the last checklist. Always in the
  // rail; skipped automatically when nothing needs a detail (evidenceItems()).
- {id:'evidence',part:1,type:'evidence',sect:'About your evidence'},
+ {id:'evidence',part:1,type:'evidence',sect:'A few follow-up details'},
  // "Save", not "Submit": Part 1 is a checkpoint and the application goes straight on to Part 2.
  {id:'consent',part:1,type:'consent',sect:'Save Part 1'},
  {id:'written',part:2,type:'written',sect:'The technology and its applications',when:PART2},
@@ -348,11 +410,15 @@ export const partOf = id => (SCREENS.find(s => s.id === id) || {}).part || 1;
 /* ---------- constants ---------- */
 
 // Question-model version recorded with every submission.
-export const VERSION = 'gen-3.3';
+export const VERSION = 'gen-3.5';
 
 // Applicants do not see numeric levels (workshop guidance, Oct 2026; merge
 // spec open decision 1). Flip only with sign-off.
 export const SHOW_LEVELS_TO_FOUNDER = false;
+
+// Basis tags for a draft level (gen-3.4), weakest first. Where a level gates on
+// several facts, the weakest of them is the level's basis.
+export const BASIS_ORDER = ['implied', 'self', 'confirmed', 'detail'];
 
 // Intake category keys -> readinessData keys, for a later self-score vs
 // advisor-score comparison.
@@ -401,18 +467,29 @@ export function closeSet(keys) {
   return s;
 }
 
-/* every fact implied by the answers so far; `by` records which fact implied it */
+/* every fact implied by the answers so far; `by` records which fact implied it,
+   `confirmed` the facts set by a one-click confirm on the evidence screen */
 export function closure(A) {
-  const C = Object.assign({}, A.F), by = {};
+  const C = Object.assign({}, A.F), by = {}, confirmed = {};
   if (A.founder) C.ftime = A.founder.spent === 'Yes';
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const [a, bs] of Object.entries(IMPLIES)) {
-      if (C[a] === true) for (const b of bs) if (C[b] !== true) { C[b] = true; by[b] = a; changed = true; }
+  const run = () => {
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const [a, bs] of Object.entries(IMPLIES)) {
+        if (C[a] === true) for (const b of bs) if (C[b] !== true) { C[b] = true; by[b] = a; changed = true; }
+      }
     }
+  };
+  run();
+  // gen-3.4: the payment was confirmed to have tested a price. Counts only while
+  // the evidence screen that asked it is answered and the payment still stands.
+  if (A.priceTested === 'Yes' && A.done && A.done.evidence && C.c_paid === true && C.c_price !== true) {
+    C.c_price = true;
+    confirmed.c_price = true;
+    run();
   }
-  return { C, by };
+  return { C, by, confirmed };
 }
 
 const and3 = (...xs) => xs.some(x => x === false) ? false : xs.every(x => x === true) ? true : undefined;
@@ -422,8 +499,10 @@ const or3 = (...xs) => xs.some(x => x === true) ? true : xs.every(x => x === fal
  * Evaluate an answers state. Recreate after every change (it is cheap).
  */
 export function createModel(A) {
-  const { C, by } = closure(A);
-  const val = k => C[k];
+  const { C, by, confirmed } = closure(A);
+  // gateKeys() records which facts a gate reads (for the basis tag, gen-3.4).
+  let reading = null;
+  const val = k => { if (reading) reading.push(k); return C[k]; };
   const cats = activeCats(A);
   const trk = track(A);
 
@@ -531,13 +610,15 @@ export function createModel(A) {
     const n = A.count || 0;
     if ((v('c_paid') || v('c_rev')) && !(A.count > 0)) add('paid_no_interviews', 'Reports a paid pilot or revenue but no customer interviews counted');
     if (v('c_rev') && A.project && A.project.company !== 'Yes') add('revenue_no_company', 'Reports ongoing revenue but no company formed');
-    if (v('t_full') && help.includes('A business co-founder or CEO')) add('team_vs_help', 'Says the team has experienced business leadership but asks for a business co-founder or CEO');
+    if (v('t_full') && help.includes(HELP_BUSINESS_LEAD)) add('team_vs_help', 'Says the team has experienced business leadership but asks for a business co-founder or business lead');
     if ((A.stage || 0) >= 7 && val('c_proto') !== true) add('trl_no_proto', 'Technology answer says it was tested with real users, but no outside user is reported trying a working prototype');
     // Asked at any count since gen-1.2; an older 20+ submission with no answer still counts.
     if (n > 0 && A.confirm !== 'Yes' && (A.confirm || n >= 20)) add('interviews_unconfirmed', 'Most interviews did not clearly confirm the problem (' + n + ' interviews; ' + (A.confirm || 'no answer') + ')');
     if (v('ip_public') && val('ip3') !== true) add('public_no_patent', 'Presented or published publicly with no patent application filed (possible bar to patenting)');
     if (v('f_private') && !companyFormed(A)) add('private_no_company', 'Private investment received but no company formed');
     if (A.project && ['2 to 3', 'More than 3'].includes(A.project.appCount) && val('d_first') !== true) add('many_apps_no_first', "Considering several applications but hasn't narrowed to one or a few target markets");
+    // gen-3.4: Regulatory exists only on the health tracks.
+    if (isHealth(A) && (A.stage || 0) >= 8 && scan('Regulatory').level <= 1) add('trl_reg_mismatch', 'Technology answer is at TRL 8 or higher, but Regulatory is at level 1 or below. One of the two answers may be misread.');
 
     // Customer discovery: conclusions vs. the conversations behind them (gen-1.2).
     const talked = v('c_talk') && n > 0;
@@ -578,6 +659,38 @@ export function createModel(A) {
     return f;
   }
 
+  /* ----- basis tag (gen-3.4): how each draft level was reached ----- */
+
+  /* the fact keys a level's gate reads */
+  function gateKeys(cat, l) {
+    reading = [];
+    try { gateVal(cat, l); return [...new Set(reading)]; } finally { reading = null; }
+  }
+
+  const ticked = k => !!(A.F && A.F[k] === true && !(A.I && k in A.I));
+  /* one fact: confirmed by a one-click confirm, implied by another answer,
+     backed by its evidence detail (the interview count for c_talk), or ticked alone */
+  function factBasis(k) {
+    if (confirmed[k]) return 'confirmed';
+    if (!ticked(k)) return 'implied';
+    if (k === 'c_talk') return (A.count || 0) > 0 ? 'detail' : 'self';
+    return A.E && String(A.E[k] || '').trim() ? 'detail' : 'self';
+  }
+
+  /* one level: the weakest of the true facts its gate reads. TRL is backed by
+     the test description from TRL 4 up; levels gated only on direct picks
+     (Market 1, Product 1) are self-reported. Returns { basis, from }. */
+  function levelBasis(cat, l) {
+    if (cat === 'TRL') return { basis: l >= 4 && A.techEv ? 'detail' : 'self' };
+    const keys = gateKeys(cat, l).filter(k => C[k] === true);
+    if (!keys.length) return { basis: 'self' };
+    let weakest = keys[0];
+    for (const k of keys) if (BASIS_ORDER.indexOf(factBasis(k)) < BASIS_ORDER.indexOf(factBasis(weakest))) weakest = k;
+    const basis = factBasis(weakest);
+    const src = basis === 'implied' ? (by[weakest] || (A.I && A.I[weakest]) || '') : '';
+    return src ? { basis, from: itemLabel(src, A) || src } : { basis };
+  }
+
   /* full reviewer result */
   function result(screensAnswered = 0) {
     const scores = {}, next = {};
@@ -588,13 +701,26 @@ export function createModel(A) {
       scores[c] = c === 'TRL' && A.stage === 0 ? null : s.level;
       next[c] = nextText(c, s.level);
     }
+    // Per category, the basis of every level reached; basisFrom names what
+    // implied the highest level, when it was implied.
+    const basis = {}, basisFrom = {};
+    for (const c of cats) {
+      const top = scores[c];
+      if (!top) continue;
+      basis[c] = {};
+      for (let l = 1; l <= top; l++) {
+        const b = levelBasis(c, l);
+        basis[c][l] = b.basis;
+        if (l === top && b.from) basisFrom[c] = b.from;
+      }
+    }
     const implied = Object.entries(Object.assign({}, A.I || {}, by))
       .filter(([k]) => LABEL[k] && A.F[k] !== false)
       .map(([k, src]) => itemLabel(k, A) + (src ? ' (from: ' + (itemLabel(src, A) || src) + ')' : ''));
     const evidence = [];
     if (A.techEv) evidence.push({ q: 'Most advanced test or use', a: A.techEv });
     if (A.facilities) evidence.push({ q: 'Facilities and equipment', a: A.facilities });
-    if (A.count != null) evidence.push({ q: 'Customer interviews outside the university', a: String(A.count) + (A.confirm ? ' (most confirmed the problem: ' + A.confirm + ')' : '') });
+    if (A.count != null) evidence.push({ q: 'Customer interviews outside their own lab or team', a: String(A.count) + (A.confirm ? ' (most confirmed the problem: ' + A.confirm + ')' : '') });
     for (const [k, a] of Object.entries(A.E)) evidence.push({ q: itemLabel(k, A), a });
     if (companyFormed(A)) evidence.push({ q: 'Company name and state', a: A.project.companyName });
     const extras = ['ip_search', 'ip_fto', 'ip_copyright', 'ip_public', 'f_applied', 'f_received', 'f_private', 'f_programs'].filter(k => C[k] === true).map(k => LABEL[k]);
@@ -612,17 +738,17 @@ export function createModel(A) {
       gateFlags: gates.map(g => g.text), gateItems: gates,
       flags: fl.map(x => x.text), flagItems: fl,
       implied, evidence, extras, progress: progress.map(p => p.text), progressItems: progress,
-      notSure, screens: screensAnswered, facts: C, stage: A.stage
+      notSure, screens: screensAnswered, facts: C, stage: A.stage, basis, basisFrom
     };
   }
 
-  return { A, C, by, val, gateVal, scan, itemVisible, screenActive, hasItems, activeScreens, nextScreen, flags: () => flagItems().map(x => x.text), gateFlags: () => gateItems().map(x => x.text), flagItems, gateItems, result };
+  return { A, C, by, confirmed, val, gateVal, gateKeys, factBasis, levelBasis, scan, itemVisible, screenActive, hasItems, activeScreens, nextScreen, flags: () => flagItems().map(x => x.text), gateFlags: () => gateItems().map(x => x.text), flagItems, gateItems, result };
 }
 
 /* ---------- the evidence screen: follow-ups to what was ticked ---------- */
 
 /**
- * What the "About your evidence" screen asks, from the committed Part 1
+ * What the evidence screen ("A few follow-up details") asks, from the committed Part 1
  * answers. Only items the applicant ticked get a detail or a source question;
  * implied ones don't.
  * Returns {
@@ -632,6 +758,8 @@ export function createModel(A) {
  *   details: [{ k, label, ev, optional, screen }] in screen order
  *   techEv:  'required' at TRL 4+; 'optional' at TRL 7+ when a prototype user is
  *            also asked for (it becomes optional once that is filled in); else null
+ *   priceConfirm: true when a payment is reported (c_paid) and the applicant
+ *            didn't tick a tested price: PRICE_TESTED_Q, optional (gen-3.4)
  * }
  */
 export function evidenceItems(A) {
@@ -652,13 +780,14 @@ export function evidenceItems(A) {
     count: C.c_talk === true,
     sources,
     details,
-    techEv: stage >= 4 ? (stage >= 7 && details.some(d => d.k === 'c_proto') ? 'optional' : 'required') : null
+    techEv: stage >= 4 ? (stage >= 7 && details.some(d => d.k === 'c_proto') ? 'optional' : 'required') : null,
+    priceConfirm: C.c_paid === true && !ticked('c_price') && !!(A.done && A.done.cust)
   };
 }
 
 export function hasEvidenceQuestions(A) {
   const e = evidenceItems(A);
-  return e.count || e.sources.length > 0 || e.details.length > 0 || !!e.techEv;
+  return e.count || e.sources.length > 0 || e.details.length > 0 || !!e.techEv || e.priceConfirm;
 }
 
 /* ---------- re-takes: carry forward what hasn't changed ---------- */
@@ -761,6 +890,7 @@ export function carryForward(A, P, id) {
     for (const k of e.sources) if (P.src && P.src[k]) A.src[k] = clone(P.src[k]);
     if (e.count) { A.count = P.count; if (P.count > 0) A.confirm = P.confirm; }
     if (e.techEv && P.techEv) A.techEv = P.techEv;
+    if (e.priceConfirm && P.priceTested) A.priceTested = P.priceTested;
   } else if (sc && sc.type === 'multi') {
     A.I = A.I || {};
     for (const it of sc.items) {
@@ -768,6 +898,7 @@ export function carryForward(A, P, id) {
       if (P.I && it.k in P.I) A.I[it.k] = P.I[it.k];
     }
     if (id === 'cust') A.problem = clone(P.problem);
+    if (id === 'ip') { if (P.ipOwner) A.ipOwner = P.ipOwner; else delete A.ipOwner; }
   }
   if (P.unsure && P.unsure[id]) A.unsure[id] = true;
 }
@@ -854,7 +985,7 @@ function uploadNames(A) {
  * never sees. Empty values are left out. The proxy fills in its own columns
  * (Submission ID, Return Code, Upload Status, ...).
  *
- * ctx: { screensAnswered, previousA, questions: [string] }
+ * ctx: { screensAnswered, previousA, questions: [string], readFirst: [string] }
  */
 export function buildRow(A, ctx = {}) {
   const r = createModel(A).result(ctx.screensAnswered || 0);
@@ -885,6 +1016,7 @@ export function buildRow(A, ctx = {}) {
     [COL.yearStarted]: pr.started,
     [COL.applicationsConsidered]: pr.appCount,
     [COL.customersIdentified]: known,
+    [COL.ipOwner]: A.ipOwner,
     [COL.technologyDescription]: wr.technology,
     [COL.applications]: wr.applications,
     [COL.impact]: wr.impact,
@@ -906,6 +1038,7 @@ export function buildRow(A, ctx = {}) {
     [COL.reviewFlags]: joinList(r.flags),
     [COL.unsureAbout]: joinList(r.notSure),
     [COL.questionsForCall]: (ctx.questions || []).map((q, i) => (i + 1) + '. ' + q).join('\n'),
+    [COL.readFirst]: (ctx.readFirst || []).join('\n'),
     [COL.evidence]: r.evidence.map(e => e.q + ': ' + e.a).join(' | '),
     [COL.countedFromOther]: joinList(r.implied),
     [COL.doneAhead]: joinList(r.progress),
@@ -993,6 +1126,10 @@ export function founderRecap(A) {
       });
     if (sc.id === 'cust' && A.problem && typeof A.problem.known === 'boolean') {
       items.unshift('Specific customers or users identified: ' + (A.problem.known ? 'Yes' : 'Not yet'));
+    }
+    if (sc.id === 'ip' && A.ipOwner) {
+      if (!items.length) items.push('None yet');
+      items.push(IP_OWNER_Q + ' ' + A.ipOwner);
     }
     sections.push({ sect: sc.sect, items: items.length ? items : ['None yet'] });
   }

@@ -1,0 +1,143 @@
+/* =========================================================
+   NobleReach brand tokens (Visual Identity Toolkit v1.0, 2026)
+
+   The one place colours and typefaces are defined. index.html and
+   intake.html both load this file before their own stylesheet
+   (styles.css, intake.css), and those use only the tokens below.
+   To change a brand colour or font, change it here.
+
+   Layers:
+     1. Palette   - the toolkit's named colours, exact values.
+     2. Roles     - what a colour is for (accent, ink, line, ...).
+                    Stylesheets use roles, not palette names, except
+                    where a rule means the brand colour itself.
+     3. Status    - warning and error. The toolkit has no warning or
+                    error colours, so these two hues are functional
+                    additions, kept to the minimum a form needs.
+                    Confirm with marketing before adding more.
+   ========================================================= */
+
+/* DM Sans, the toolkit's body typeface (SIL Open Font License; see
+   assets/fonts/OFL.txt). Served from this site, so no page asks a
+   font service for anything. Variable font: weights 100 to 1000. */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url('fonts/DMSans-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url('fonts/DMSans-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Sans';
+  font-style: italic;
+  font-weight: 100 1000;
+  font-display: swap;
+  src: url('fonts/DMSans-Italic-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* ---- 1. Palette (toolkit p. 13) ---- */
+  /* Neutrals */
+  --nr-fleet-navy: #1D295B;
+  --nr-liminal-twilight: #000E34;
+  --nr-white: #FFFFFF;
+  --nr-fog-white: #F5F6FA;
+  /* Brights */
+  --nr-electric-cobalt: #1462F1;
+  --nr-iridescent-violet: #868AF9;
+  /* Accents */
+  --nr-new-wave-teal: #2FECD9;
+  --nr-notebook-blue: #189DEF;
+  --nr-silver-gray: #E0E0E0;   /* graphic elements only, never text */
+
+  /* The same colours as "R G B", for translucent tints:
+     rgb(var(--accent-rgb) / 0.1) */
+  --navy-rgb: 29 41 91;
+  --accent-rgb: 20 98 241;
+  --violet-rgb: 134 138 249;
+  --teal-rgb: 47 236 217;
+
+  /* ---- 2. Roles ---- */
+  /* Typefaces. BN Hillman is the toolkit's display face for short,
+     high-impact headlines; it is licensed and not installed here. When
+     marketing supplies web font files, add its @font-face above and put
+     'BN Hillman' first in --font-display. Until then headings use DM
+     Sans (the toolkit's "body headline" style). */
+  --font-body: 'DM Sans', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: 'DM Sans', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+
+  /* Text. Navy and Twilight are the toolkit's pairings for all text
+     sizes on white and Fog White. */
+  --ink: var(--nr-liminal-twilight);
+  --ink-heading: var(--nr-fleet-navy);
+
+  /* Surfaces */
+  --bg: var(--nr-fog-white);
+  --surface: var(--nr-white);
+  --header-bg: var(--nr-fleet-navy);
+  /* Full-screen brand moment (login). Cobalt to navy is an approved
+     gradient pair, set between 30 and 45 degrees. */
+  --flood: linear-gradient(145deg, var(--nr-electric-cobalt) 0%, var(--nr-fleet-navy) 100%);
+
+  /* Interactive. White on cobalt is an approved pairing (5.2:1). */
+  --accent: var(--nr-electric-cobalt);
+  --accent-ink: var(--nr-white);
+  --accent-strong: var(--nr-fleet-navy);        /* hover, pressed, text on a tint */
+  --accent-soft: #E9F0FE;                       /* cobalt at 10% on white */
+  --focus-ring: rgb(var(--accent-rgb) / 0.22);
+
+  /* Decorative highlight: "in progress", "current step". Violet takes
+     navy text, never white. */
+  --highlight: var(--nr-iridescent-violet);
+  --highlight-ink: var(--nr-fleet-navy);
+
+  /* Done / included / saved. Teal takes navy text, never white. */
+  --ok: var(--nr-new-wave-teal);
+  --ok-ink: var(--nr-fleet-navy);
+  --ok-soft: rgb(var(--teal-rgb) / 0.14);
+  --ok-line: rgb(var(--teal-rgb) / 0.7);
+
+  /* Information panels */
+  --info-soft: rgb(var(--accent-rgb) / 0.06);
+  --info-line: rgb(var(--accent-rgb) / 0.28);
+  --info-ink: var(--nr-fleet-navy);
+
+  /* Neutral scale: tints of Fleet Navy, for borders, muted text and
+     quiet backgrounds. 500 and darker pass 4.5:1 on white. */
+  --neutral-50: #F5F6FA;
+  --neutral-100: #ECEEF5;
+  --neutral-200: #DDE1EE;
+  --neutral-300: #C3C9DC;
+  --neutral-400: #8D95B3;
+  --neutral-500: #5C6588;
+  --neutral-600: #444E75;
+  --neutral-700: #2B3663;
+  --neutral-900: #000E34;
+  --muted: var(--neutral-600);
+  --line: var(--neutral-200);
+  --line-strong: var(--neutral-300);
+
+  /* ---- 3. Status (functional, outside the brand palette) ---- */
+  --warn: #9A3412;
+  --warn-soft: #FFF4EA;
+  --warn-line: #F6C89B;
+  --danger: #B91C1C;
+  --danger-ink: #FFFFFF;
+
+  /* Shape. The toolkit's cards and tags are generously rounded;
+     buttons and tags are pills. */
+  --radius: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+}

@@ -24,7 +24,7 @@ Level definitions follow the NobleReach BRL framework, November 2026 version.
 
 Each level includes a definition, deliverables, and progress indicators (TRL levels carry definitions only). Level 0 represents a deliberate "Not Started" assessment, distinct from categories that have not yet been evaluated.
 
-Mission Impact is part of the framework but is temporarily not offered in the tool while it is being reworked. Existing Mission Impact scores are kept.
+Mission Impact is not in the tool: it is being reworked as a whole (December 2026). Existing Mission Impact scores are kept.
 
 ### Life Science ventures
 

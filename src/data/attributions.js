@@ -2,34 +2,25 @@
 // Added August 2026.
 //
 // PROTECTED CONTENT. This is legal and licensing text. Do not reword, shorten,
-// or restructure it without explicit sign-off from Brian. Two passages in
-// particular are load-bearing: the copyright scope (what the © covers, and what
-// it deliberately does not) and the KTH paragraph, which credits an influence
-// WITHOUT asserting that the BRLs are an adaptation of KTH's material.
+// or restructure it without explicit sign-off from Brian. The copyright scope
+// (what the © covers, and what it deliberately does not) is load-bearing.
 //
 // Single source of truth: the attributions modal (index.html/main.js) and the
 // assessment PDF footer (pdf-export.js) both render from here so they cannot
 // drift apart.
 //
 // ---------------------------------------------------------------------------
-// Why the KTH wording is careful
+// The KTH nod (December 2026)
 //
-// The KTH Innovation Readiness Level™ is licensed CC BY-NC-SA 4.0. Its
-// ShareAlike term binds *adaptations*: an adaptation must carry the same
-// license. The NobleReach BRLs are registered under CC BY-NC-SA 4.0, so the
-// ShareAlike obligation would be satisfied either way — but claiming to be an
-// adaptation when the level text is independently authored would overstate the
-// relationship, and linking KTH's license deed here would imply derivation.
-//
-// The assessed position is independent expression: what the two frameworks
-// share is the *method* (scoring a venture independently across several
-// readiness dimensions on a nine-grade scale), which is a system rather than
-// protectable expression, plus a handful of short functional dimension names.
-// The level text, the 0-9 scale, and the title/definition/deliverables/
-// indicators structure are NobleReach's own. Where the two are most alike —
-// the Technology dimension — both trace independently to the U.S. Government's
-// public-domain TRL scale (NASA's original, which DoD adopted and now publishes
-// in its TRA Guidebook).
+// Until December 2026 these notices said the framework's multi-dimensional
+// approach was "inspired in part by" the KTH Innovation Readiness Level. That
+// was not accurate: the readiness levels were started without knowledge of
+// KTH's framework, so the claim was removed (Brian, Dec 11, 2026). In its place
+// is a friendly acknowledgment, in Brian's words a "shout-out", in the
+// attributions modal and the Help modal. It praises KTH's work and says the
+// BRLs were developed separately. It must not say or imply that the BRLs were
+// inspired by, based on, adapted from, or derived from KTH's material, and it
+// does not link a Creative Commons deed. The PDF footer carries no KTH line.
 // ---------------------------------------------------------------------------
 
 // What is and is not covered
@@ -41,11 +32,10 @@
 // nine-grade scale), which is a system and expressly outside copyright under
 // 17 U.S.C. § 102(b). The notice below is scoped accordingly.
 //
-// This is the same line drawn in the KTH acknowledgment further down: we cannot
-// argue KTH's method is unprotectable and then claim our own framework as
-// copyright. If NobleReach holds or asserts trademark rights in the BRL name,
-// that is a separate notice and is deliberately not asserted here — add it only
-// on instruction.
+// A method is not protectable, ours included, so the framework itself is never
+// claimed as copyright. If NobleReach holds or asserts trademark rights in the
+// BRL name, that is a separate notice and is deliberately not asserted here —
+// add it only on instruction.
 export const BRL_LICENSE = {
   holder: "NobleReach Foundation",
   name: "Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International",
@@ -87,12 +77,12 @@ export const SOURCE_ATTRIBUTIONS = [
   },
   {
     id: "kth",
-    heading: "Acknowledgment — KTH Innovation Readiness Level™",
+    heading: "A shout-out to KTH Innovation",
     url: "https://kthinnovationreadinesslevel.com/",
     urlLabel: "kthinnovationreadinesslevel.com",
     body: [
-      "The BRL framework's multi-dimensional approach — assessing a venture independently across several readiness dimensions on a nine-level scale, diagnostically rather than as a single composite score — was inspired in part by the KTH Innovation Readiness Level™, developed by KTH Innovation at KTH Royal Institute of Technology.",
-      "The NobleReach BRL category set, level definitions, deliverables, and indicators are independently authored and are not derived from KTH's materials. KTH Innovation Readiness Level™ is a trademark of KTH Innovation, which does not endorse this tool.",
+      "A shout-out to KTH Innovation at KTH Royal Institute of Technology. Their KTH Innovation Readiness Level™ is a widely used way to look at readiness across several dimensions, and they have put years of hard work into it and into the community around it.",
+      "The NobleReach BRLs were developed separately, and KTH Innovation isn't affiliated with this tool. If you work with readiness levels, theirs are well worth a look.",
     ],
   },
 ];
@@ -107,7 +97,7 @@ export const ABOUT_FRAMEWORK = {
   body: [
     "The Business Readiness Levels are © NobleReach Foundation and licensed under Creative Commons Attribution-NonCommercial-ShareAlike 4.0 (CC BY-NC-SA 4.0). The copyright covers the written level definitions, deliverables, and indicators — not the framework's name or its underlying method.",
     "Technology Readiness Level definitions come from the Department of Defense Technology Readiness Assessment Guidebook (February 2025) for the general, software, and hardware tracks, and from BARDA for the diagnostics, medical device, and therapeutics tracks. Both are U.S. Government works in the public domain, and neither agency endorses this tool.",
-    "The multi-dimensional approach — scoring a venture independently across several readiness dimensions rather than as one composite score — was inspired in part by the KTH Innovation Readiness Level™, developed by KTH Innovation. The BRL level text is independently authored.",
+    "A shout-out to KTH Innovation, whose KTH Innovation Readiness Level™ is a widely used way to look at readiness across several dimensions. The BRLs were developed separately; theirs are well worth a look.",
   ],
   linkLabel: "Full attributions & license",
 };
@@ -119,8 +109,6 @@ export const EXPORT_ATTRIBUTION_LINES = [
   "Foundation, licensed CC BY-NC-SA 4.0 (creativecommons.org/licenses/by-nc-sa/4.0/):",
   "Attribution, NonCommercial, ShareAlike. TRL definitions from the DoD TRA Guidebook (2025)",
   "(general tracks) and BARDA/HHS (life sciences), both U.S. Government public-domain works.",
-  "Multi-dimensional readiness approach inspired in part by the KTH Innovation Readiness",
-  "Level™, KTH Innovation.",
 ];
 
 // One-line form for the site footer. Names the material, not the framework, so

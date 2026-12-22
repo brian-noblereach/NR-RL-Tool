@@ -16,6 +16,8 @@ import {
   isLegacyFramework,
   startAssessment,
   setDualUse,
+  countUnsavedDrafts,
+  clearLocalAssessmentData,
   LEGACY_FRAMEWORK_VERSION
 } from "./state.js";
 import {
@@ -45,13 +47,15 @@ import { PORTFOLIOS } from "./data/constants.js";
 import { BRL_LICENSE, SOURCE_ATTRIBUTIONS, FOOTER_NOTICE, ABOUT_FRAMEWORK } from "./data/index.js";
 import { submitToSmartsheet, isCurrentlySubmitting, fetchQualificationRecords, isSharedVentureId } from "./smartsheet.js";
 import { initVenturePicker, openVenturePicker, invalidateVenturePicker } from "./venture-picker.js";
+import { refreshIntakePanel } from "./intake-panel.js";
+import { defaultsFromIntakeTrack } from "./intake-summary.js";
 import {
   getQualificationMatchResolution,
   normalizeTrackAssignment
 } from "./qualification-matching.js";
 import { initializeCategories, updateCategoryDisplay } from "./categories.js";
 import { Auth } from "./auth.js";
-import { PROXY_URL } from "./proxy-client.js";
+import { postJSON } from "./proxy-client.js";
 import {
   updateIndustrySelectorUI,
   renderAssessedAt,
@@ -59,12 +63,6 @@ import {
   showModal,
   hideModal,
 } from "./ui.js";
-
-// Staff-only rollout of the November 2026 framework (Brian, Nov 18, 2026): the
-// external password is sent to a frozen copy of v06 in external/, so external
-// users keep the older definitions at the same link until the team agrees to
-// switch them. Set to null to give external users this version (then delete external/).
-const EXTERNAL_LEGACY_PATH = "external/";
 
 /* -------------------------
    Helpers
@@ -293,6 +291,7 @@ function syncUIFromState() {
   updateSubmissionStatusUI();
   renderWorkspaceHeader();
   renderFrameworkNotice();
+  refreshIntakePanel();   // gen-3.4: the intake's self-report, internal only
 }
 
 // Scores given under an earlier BRL framework stay as recorded (they are never
@@ -461,22 +460,79 @@ function afterVentureSwitch(message) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+// The portfolio a new assessment of a listed venture starts with. The venture's
+// newest saved assessment wins (an advisor chose it). Otherwise the list's
+// value is used only if it is one of the served portfolios: for a venture that
+// has only an intake submission it comes from the applicant's link, so anything
+// else is left blank for the advisor to choose.
+function portfolioForNewAssessment(venture, latest) {
+  const saved = String(latest.portfolio == null ? "" : latest.portfolio).trim();
+  if (saved) return saved;
+  const listed = String(venture.portfolio == null ? "" : venture.portfolio).trim();
+  return portfolioList.some(p => p.value === listed) ? listed : "";
+}
+
+// Opening another assessment while a save is in flight would let the reply
+// land on the wrong one.
+function blockedWhileSaving() {
+  if (!isCurrentlySubmitting()) return false;
+  showToast("Wait for the save to finish.", "info");
+  return true;
+}
+
+function handleChangeVenture() {
+  if (blockedWhileSaving()) return;
+  openVenturePicker();
+}
+
+/* -------------------------
+   Sign out
+   Clears the session and every assessment this tool keeps in this browser,
+   so nothing is left for the next person at a shared computer. The advisor
+   name preference stays.
+--------------------------*/
+function handleSignOut() {
+  if (blockedWhileSaving()) return;
+
+  const unsaved = countUnsavedDrafts();
+  const message = unsaved
+    ? `Sign out? ${unsaved} assessment${unsaved === 1 ? "" : "s"} on this browser ${unsaved === 1 ? "is" : "are"} not saved to the database and will be removed.`
+    : "Sign out of this browser?";
+  if (!window.confirm(message)) return;
+
+  clearLocalAssessmentData();
+  Auth.logout();   // clears the token and role, shows the login overlay
+  // Reload so nothing from this session stays in memory or on the page (the
+  // open assessment, the venture list, the intake panel). With no token the
+  // page comes back on the login overlay. The leave-page warning does not
+  // fire: clearLocalAssessmentData() left nothing unsaved.
+  window.location.reload();
+}
+
 // Start a new assessment of a listed venture.
 function startNewAssessmentFor(venture, assessmentNumber) {
   noteKeptDraft();
   const latest = venture.assessments[0] || {};
+  // gen-3.4: the first assessment of a venture that came through the intake
+  // starts in Life Science mode and on the TRL track its technology form picked.
+  // The advisor can change both.
+  const fromIntake = !venture.assessments.length && venture.fromIntake ? defaultsFromIntakeTrack(venture.intakeTrlTrack) : null;
   startAssessment({
     ventureKey: venture.key,
     ventureId: venture.ventureId || latest.ventureId || "",
     ventureName: venture.ventureName,
-    portfolio: venture.portfolio || latest.portfolio,
+    portfolio: portfolioForNewAssessment(venture, latest),
     institution: venture.institution || latest.institution,
     trackAssignment: latest.trackAssignment,
-    isHealthRelated: latest.isHealthRelated,
+    isHealthRelated: fromIntake ? fromIntake.isHealthRelated : latest.isHealthRelated,
     isDualUse: latest.isDualUse,
     assessmentNumber,
     locked: true,
   });
+  if (fromIntake) {
+    AppState.technologyTrack = fromIntake.technologyTrack;
+    saveCurrentVenture();
+  }
   AppState.currentCategory = "IP";
   afterVentureSwitch(`Started Assessment #${assessmentNumber} for ${venture.ventureName}`);
 }
@@ -504,7 +560,7 @@ function loadAssessmentIntoState(assessment, venture = null) {
   // (TRL track, notes of the previous venture, ...) starts clean.
   resetActiveVenture();
   AppState.activeVentureId = generateId();
-  AppState.ventureName = assessment.ventureName;
+  AppState.ventureName = String(assessment.ventureName == null ? "" : assessment.ventureName);
   AppState.scores = normalizeScores(assessment.scores);
   AppState.frameworkVersion = assessment.frameworkVersion || LEGACY_FRAMEWORK_VERSION;
   AppState.isHealthRelated = assessment.isHealthRelated;
@@ -719,7 +775,10 @@ function setupEventListeners() {
   }
 
   // Step 1: the venture picker
-  document.getElementById("btn-change-venture")?.addEventListener("click", openVenturePicker);
+  document.getElementById("btn-change-venture")?.addEventListener("click", handleChangeVenture);
+
+  // Sign out (both the internal workspace and the external stepper)
+  document.getElementById("btn-sign-out")?.addEventListener("click", handleSignOut);
 
   // PDF export
   document.getElementById("btn-export-pdf")?.addEventListener("click", handlePdfExportRequest);
@@ -1284,12 +1343,9 @@ async function populatePortfolioDropdown() {
   let portfolios = PORTFOLIOS; // fallback
 
   try {
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
-    const resp = await fetch(`${PROXY_URL}?action=portfolios`, { signal: controller.signal });
-    clearTimeout(timeoutId);
-    const data = await resp.json();
-    if (data.success && Array.isArray(data.portfolios)) {
+    // The venture picker waits for this, so the wait is kept short.
+    const data = await postJSON({ action: "portfolios" }, { timeoutMs: 10000 });
+    if (data && data.success && Array.isArray(data.portfolios)) {
       portfolios = data.portfolios;
     }
   } catch (e) {
@@ -1367,12 +1423,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   // the internal/external UI is rebuilt from scratch.
   let bootedRole = null;
   function boot() {
-    // Staff-only rollout: the external password still gets the older framework.
-    if (Auth.isExternal() && EXTERNAL_LEGACY_PATH) {
-      const target = new URL(EXTERNAL_LEGACY_PATH, window.location.href);
-      window.location.replace(target.origin + target.pathname + window.location.search + window.location.hash);
-      return;
-    }
     if (bootedRole) {
       if (Auth.role !== bootedRole) window.location.reload();
       return;

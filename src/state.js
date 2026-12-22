@@ -12,6 +12,10 @@ const ACTIVE_KEY = "nr-rl-active";
 const ADVISOR_KEY = "nr-rl-advisor-name";
 const ASSESSMENT_HISTORY_KEY = "nr-rl-assessment-history";
 
+// Local drafts kept in this browser. Past this, the oldest drafts that are
+// already in the database are removed; a draft with unsaved work never is.
+export const MAX_STORED_DRAFTS = 30;
+
 const DEFAULT_COMMENTARY = Object.freeze({
   coachability: "",
   startupInterest: "",
@@ -312,6 +316,9 @@ export const AppState = {
 export function loadVenture(id) {
   const venture = AppState._savedVentures[id];
   if (!venture) return false;
+  // Saved to the database, so its notes are no longer kept here. Loading it and
+  // saving again would blank them on the row: reopen it from the venture list.
+  if (venture.notesInDatabaseOnly) return false;
 
   // Migrate old schema: score 0 meant "unassessed", now null means "unassessed" and 0 = Level 0
   if (!venture._schemaVersion || venture._schemaVersion < 2) {
@@ -324,7 +331,7 @@ export function loadVenture(id) {
   }
 
   AppState.activeVentureId = id;
-  AppState.ventureName = venture.ventureName || "";
+  AppState.ventureName = String(venture.ventureName == null ? "" : venture.ventureName);
   AppState.scores = normalizeScores(venture.scores);
   AppState.frameworkVersion = venture.frameworkVersion || LEGACY_FRAMEWORK_VERSION;
   AppState.goalLevels = { ...venture.goalLevels } || {};
@@ -378,6 +385,12 @@ export function saveCurrentVenture() {
   AppState.institution = reportingMetadata.institution;
   AppState.trackAssignment = reportingMetadata.trackAssignment;
 
+  // Once the row is in the database and nothing has changed since, this
+  // browser stops keeping its call notes, category notes and the copy of the
+  // row. They stay in memory while the assessment is open, and the next change
+  // stores the full draft again. Reopening later reloads from the database.
+  const inDatabase = savedAndUnchanged();
+
   AppState._savedVentures[AppState.activeVentureId] = {
     _schemaVersion: 2,
     id: AppState.activeVentureId,
@@ -388,8 +401,8 @@ export function saveCurrentVenture() {
     scores: { ...AppState.scores },
     frameworkVersion: AppState.frameworkVersion || BRL_FRAMEWORK_VERSION,
     goalLevels: { ...AppState.goalLevels },
-    commentary: normalizeCommentary(AppState.commentary),
-    categoryNotes: { ...AppState.categoryNotes },
+    commentary: inDatabase ? createEmptyCommentary() : normalizeCommentary(AppState.commentary),
+    categoryNotes: inDatabase ? {} : { ...AppState.categoryNotes },
     isHealthRelated: AppState.isHealthRelated,
     isDualUse: AppState.isDualUse === true,
     applicationScores: normalizeApplicationScores(AppState.applicationScores),
@@ -406,11 +419,13 @@ export function saveCurrentVenture() {
     lastSubmittedStateHash: AppState.lastSubmittedStateHash,  // Change detection
     smartsheetRowId: AppState.smartsheetRowId,  // Row ID for UPDATE operations
     isEditingExisting: AppState.isEditingExisting,  // Edit mode flag
-    originalAssessment: AppState.originalAssessment,  // Original assessment snapshot
+    originalAssessment: inDatabase ? null : AppState.originalAssessment,  // Original assessment snapshot
+    notesInDatabaseOnly: inDatabase,  // loadVenture() refuses these
     // Has work not yet in the database; the picker offers these under "Resume".
     needsDatabaseSave: needsDatabaseSave(),
   };
 
+  tidyStoredDrafts(AppState._savedVentures, AppState.activeVentureId);
   saveAssessments(AppState._savedVentures);
   saveActiveId(AppState.activeVentureId);
 }
@@ -420,6 +435,71 @@ function needsDatabaseSave() {
   if (!hasScores) return false;
   const status = getSubmissionStatus();
   return !status.submitted || status.hasChanges;
+}
+
+// The open assessment has a row in the database that matches what is on screen.
+function savedAndUnchanged() {
+  if (!AppState.smartsheetRowId) return false;
+  const status = getSubmissionStatus();
+  return status.submitted && !status.hasChanges;
+}
+
+/**
+ * Keep the stored drafts from piling up (mutates `drafts`, the id -> draft map).
+ *  - A draft other than the open one that is already in the database drops its
+ *    notes and its copy of the row (drafts stored before that rule existed).
+ *  - Over MAX_STORED_DRAFTS, the oldest drafts with nothing unsaved are removed.
+ * Only a draft this version stored as saved (needsDatabaseSave === false) is
+ * touched. A draft with unsaved work, the open draft, and an older record
+ * without the flag are always left as they are.
+ */
+export function tidyStoredDrafts(drafts, activeId, max = MAX_STORED_DRAFTS) {
+  const isSaved = (d) => !!d && d.needsDatabaseSave === false;
+
+  Object.entries(drafts).forEach(([id, d]) => {
+    if (id === activeId || !isSaved(d) || d.notesInDatabaseOnly) return;
+    if (!d.smartsheetRowId || !d.lastSubmissionTimestamp) return;
+    d.commentary = createEmptyCommentary();
+    d.categoryNotes = {};
+    d.originalAssessment = null;
+    d.notesInDatabaseOnly = true;
+  });
+
+  const over = Object.keys(drafts).length - max;
+  if (over <= 0) return drafts;
+  Object.keys(drafts)
+    .filter((id) => id !== activeId && isSaved(drafts[id]))
+    .sort((a, b) => String(drafts[a].updatedAt || "").localeCompare(String(drafts[b].updatedAt || "")))
+    .slice(0, over)
+    .forEach((id) => { delete drafts[id]; });
+  return drafts;
+}
+
+/**
+ * How many assessments in this browser have work that is not in the database,
+ * counting the open one. Sign out removes them, so it says how many first.
+ */
+export function countUnsavedDrafts() {
+  const stored = Object.values(AppState._savedVentures)
+    .filter(v => v && v.needsDatabaseSave && v.id !== AppState.activeVentureId).length;
+  return stored + (needsDatabaseSave() ? 1 : 0);
+}
+
+/**
+ * Sign out: remove every assessment this tool keeps in this browser (drafts,
+ * the open assessment, the submission history). The advisor name preference
+ * stays. Keys of the intake and the Qualification Tool are not touched.
+ */
+export function clearLocalAssessmentData() {
+  resetActiveVenture();
+  AppState._savedVentures = {};
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(ACTIVE_KEY);
+    localStorage.removeItem(ASSESSMENT_HISTORY_KEY);
+  } catch (e) {
+    console.warn("Failed to clear local assessments:", e);
+  }
 }
 
 /**
@@ -434,7 +514,8 @@ export function startAssessment(venture = {}) {
   AppState.createdAt = new Date();
   AppState.ventureKey = venture.ventureKey || null;
   AppState.ventureId = venture.ventureId || generateVentureId();
-  AppState.ventureName = venture.ventureName || "";
+  // Text even when the sheet returned a number (a project titled "2048").
+  AppState.ventureName = String(venture.ventureName == null ? "" : venture.ventureName);
   AppState.ventureLocked = !!venture.locked;
   AppState.portfolio = venture.portfolio || "";
   const reportingMetadata = normalizeReportingMetadata(venture);
